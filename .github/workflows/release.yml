@@ -96,3 +96,8 @@ jobs:
           files: |
             dist/*.exe
             latest.json
+
+      - name: Verify published release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/verify-release.mjs
