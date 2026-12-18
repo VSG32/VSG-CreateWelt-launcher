@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Play, UserRound, MemoryStick, Wifi, WifiOff, ShieldCheck, ShieldAlert,
+  Play, MemoryStick, Wifi, WifiOff, ShieldCheck, ShieldAlert,
   RotateCcw, FolderOpen, Loader2, ChevronRight, Server, Cpu, CircleHelp,
-  Copy, Check, CalendarDays
+  Check
 } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { vsg } from '../lib/bridge';
 import { formatBytes } from '../lib/format';
-import Avatar from '../components/Avatar';
+import AccountHud from '../components/AccountHud';
 
 function StatPill({ icon: Icon, label, value, color = 'text-cyan-300' }) {
   return (
@@ -24,26 +24,7 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
   const account = state.accounts.accounts.find((a) => a.nick === state.accounts.active) || null;
   const [ram, setRam] = useState(settings.memory.ramMb);
   const [autoRam, setAutoRam] = useState(Boolean(settings.memory.auto));
-  const [copied, setCopied] = useState(false);
   const saveTimer = useRef(null);
-
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copyUuid() {
-    if (!account?.uuid) return;
-    try {
-      if (vsg.clipboard?.write) await vsg.clipboard.write(account.uuid);
-      else await navigator.clipboard.writeText(account.uuid);
-      setCopied(true);
-      pushToast?.('UUID скопирован', 'success');
-    } catch {
-      pushToast?.('Не удалось скопировать UUID', 'error');
-    }
-  }
 
   useEffect(() => {
     setRam(settings.memory.ramMb);
@@ -113,43 +94,12 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
           </div>
 
           <div className="rounded-2xl border border-white/5 bg-black/20 p-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                {account ? (
-                  <Avatar nick={account.nick} size={56} online />
-                ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center text-black text-[18px] font-black">
-                    <UserRound size={22} />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                {account ? (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <div className="text-[15px] font-bold text-white truncate">{account.nick}</div>
-                      <span className="chip !text-[8px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">offline</span>
-                    </div>
-                    <button type="button" className="vsg-uuid !mt-1" onClick={copyUuid} title="Скопировать UUID">
-                      <span className="truncate">{account.uuid}</span>
-                      {copied ? <Check size={11} className="text-emerald-300 shrink-0" /> : <Copy size={11} className="shrink-0" />}
-                    </button>
-                    <div className="mt-1 flex items-center gap-3 text-[9px] text-cw-muted">
-                      <span className="flex items-center gap-1"><CalendarDays size={10} /> с {account.createdAt ? new Date(account.createdAt).toLocaleDateString('ru-RU') : '—'}</span>
-                      <span className="flex items-center gap-1"><Check size={10} /> активен</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-[14px] font-semibold text-white">{t('home.noAccount')}</div>
-                    <div className="text-[10px] text-cw-muted">{t('home.noAccountHint')}</div>
-                  </>
-                )}
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onAccount}>
-                {account ? 'Управление' : t('home.login')}
-              </button>
-            </div>
+            <AccountHud
+              accounts={state.accounts}
+              onAccount={onAccount}
+              onRefresh={onRefresh}
+              pushToast={pushToast}
+            />
           </div>
 
           <div className="mb-4">

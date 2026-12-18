@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  UserPlus, LogIn, ShieldCheck, Trash2, Copy, Check, KeyRound, LogOut, UserRound,
-  CalendarDays, Clock3, RefreshCw, Loader2, AlertTriangle
+  ShieldCheck, Trash2, Copy, Check, KeyRound, LogOut, UserRound,
+  CalendarDays, Clock3, RefreshCw, Loader2, AlertTriangle, UserPlus, LogIn, Users
 } from 'lucide-react';
 import Modal from './Modal';
 import Avatar from './Avatar';
+import AuthForm from './AuthForm';
 import { vsg } from '../lib/bridge';
 import { t } from '../lib/i18n';
-
-const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
 
 function fmtDate(value) {
   if (!value) return '—';
@@ -17,21 +16,18 @@ function fmtDate(value) {
   return date.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function emptyForm() {
-  return { nick: '', password: '', confirm: '', current: '' };
-}
-
 export default function AccountModal({ accounts, onClose, onDone, pushToast, initialMode = 'login' }) {
   const list = accounts?.accounts || [];
   const activeName = accounts?.active || '';
   const active = useMemo(() => list.find((a) => a.nick === activeName) || null, [list, activeName]);
 
   const [mode, setMode] = useState(() => (active ? 'manage' : initialMode));
-  const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState('');
+  const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' });
+  const [pwdBusy, setPwdBusy] = useState(false);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -39,81 +35,9 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
     return () => clearTimeout(timer);
   }, [copied]);
 
-  function setField(key, value) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
-  function clearForm() {
-    setForm(emptyForm());
-    setError('');
-  }
-
-  function switchMode(next) {
-    setMode(next);
-    setError('');
-    if (next !== 'password') setForm((prev) => ({ ...prev, password: '', confirm: '', current: '' }));
-  }
-
-  async function submitAuth(e) {
-    e.preventDefault();
-    setError('');
-    if (!NICK_RE.test(form.nick.trim())) {
-      setError('Ник: 3–16 символов, латиница, цифры и _.');
-      return;
-    }
-    if (form.password.length < 4) {
-      setError('Пароль должен быть не короче 4 символов.');
-      return;
-    }
-    if (mode === 'register' && form.password !== form.confirm) {
-      setError('Пароли не совпадают.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = mode === 'register'
-        ? await vsg.auth.register(form.nick.trim(), form.password)
-        : await vsg.auth.login(form.nick.trim(), form.password);
-      pushToast?.(mode === 'register' ? `Аккаунт ${res.account?.nick || form.nick} создан` : `Вход выполнен: ${res.account?.nick || form.nick}`, 'success');
-      clearForm();
-      setMode('manage');
-      await onDone?.(res);
-    } catch (err) {
-      setError(err?.message || String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changePassword(e) {
-    e.preventDefault();
-    setError('');
-    if (!active) return;
-    if (form.current.length < 1) {
-      setError('Введите текущий пароль.');
-      return;
-    }
-    if (form.password.length < 4) {
-      setError('Новый пароль должен быть не короче 4 символов.');
-      return;
-    }
-    if (form.password !== form.confirm) {
-      setError('Новые пароли не совпадают.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await vsg.auth.changePassword(active.nick, form.current, form.password);
-      pushToast?.('Пароль изменён', 'success');
-      clearForm();
-      setMode('manage');
-      await onDone?.({ active: active.nick });
-    } catch (err) {
-      setError(err?.message || String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    if (active && mode === 'register') setMode('manage');
+  }, [active, mode]);
 
   async function switchTo(name) {
     setBusy(true);
@@ -175,27 +99,68 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
     }
   }
 
+  async function changePassword(e) {
+    e.preventDefault();
+    setError('');
+    if (!active) return;
+    if (pwd.current.length < 1) {
+      setError('Введите текущий пароль.');
+      return;
+    }
+    if (pwd.next.length < 4) {
+      setError('Новый пароль должен быть не короче 4 символов.');
+      return;
+    }
+    if (pwd.next !== pwd.confirm) {
+      setError('Новые пароли не совпадают.');
+      return;
+    }
+    setPwdBusy(true);
+    try {
+      await vsg.auth.changePassword(active.nick, pwd.current, pwd.next);
+      pushToast?.('Пароль изменён', 'success');
+      setPwd({ current: '', next: '', confirm: '' });
+      setMode('manage');
+      await onDone?.({ active: active.nick });
+    } catch (err) {
+      setError(err?.message || String(err));
+    } finally {
+      setPwdBusy(false);
+    }
+  }
+
   const tabs = [
-    { id: 'manage', label: 'Аккаунты', icon: UserRound },
+    { id: 'manage', label: 'Аккаунты', icon: Users },
     { id: 'login', label: t('auth.login'), icon: LogIn },
     { id: 'register', label: t('auth.register'), icon: UserPlus }
   ];
 
   return (
     <Modal
-      title={active ? 'Профиль и аккаунты' : t('auth.title')}
+      title="VSG-аккаунт"
       subtitle={t('auth.offlineNote')}
       onClose={onClose}
-      maxWidth={640}
+      maxWidth={700}
       icon={<ShieldCheck size={22} className="text-cyan-300" />}
     >
+      <div className="acct-hero">
+        <img src="./logo.png" alt="" className="acct-hero-logo" />
+        <div className="min-w-0 flex-1">
+          <div className="acct-hero-title">CreateWelt · профиль игрока</div>
+          <div className="acct-hero-sub">
+            {active ? `Вы вошли как ${active.nick}. UUID и пароль — только на этом ПК.` : 'Offline-вход: ник и пароль, без Mojang/Microsoft.'}
+          </div>
+        </div>
+        <span className={`acct-status ${active ? 'on' : ''}`}>{active ? 'активен' : 'гость'}</span>
+      </div>
+
       {active ? (
-        <div className="vsg-profile-card">
-          <Avatar nick={active.nick} size={64} online />
+        <div className="acct-profile">
+          <Avatar nick={active.nick} size={66} online />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="text-[17px] font-bold text-white truncate">{active.nick}</div>
-              <span className="chip !text-[9px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">активен · offline</span>
+              <div className="text-[18px] font-bold text-white truncate">{active.nick}</div>
+              <span className="chip !text-[9px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">offline · активен</span>
             </div>
             <button type="button" className="vsg-uuid" onClick={copyUuid} title="Скопировать UUID">
               <span className="truncate">{active.uuid}</span>
@@ -207,7 +172,7 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
             </div>
           </div>
           <div className="flex flex-col gap-1.5 shrink-0">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => switchMode('password')}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMode('password')}>
               <KeyRound size={12} /> Пароль
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={logout} disabled={busy}>
@@ -216,19 +181,25 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-4 text-center">
-          <div className="text-[13px] font-semibold text-white">{t('home.noAccount')}</div>
-          <div className="mt-1 text-[11px] text-cw-muted">{t('home.noAccountHint')}</div>
+        <div className="acct-empty">
+          <div className="acct-empty-ic"><UserRound size={24} /></div>
+          <div>
+            <div className="text-[13px] font-semibold text-white">{t('home.noAccount')}</div>
+            <div className="mt-1 text-[11px] text-cw-muted">{t('home.noAccountHint')}</div>
+          </div>
+          <button type="button" className="btn btn-primary btn-sm ml-auto" onClick={() => setMode(list.length ? 'login' : 'register')}>
+            <UserPlus size={13} /> {list.length ? t('auth.login') : t('common.create')}
+          </button>
         </div>
       )}
 
-      <div className="flex gap-2 p-1 rounded-xl bg-black/30 border border-white/5 mt-4 mb-4">
+      <div className="acct-segs mt-4">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
-            className={`flex-1 btn btn-sm ${mode === id ? 'btn-primary' : 'btn-ghost !border-transparent'}`}
-            onClick={() => switchMode(id)}
+            className={`acct-seg ${mode === id || (mode === 'password' && id === 'manage') ? 'on' : ''}`}
+            onClick={() => { setMode(id); setError(''); setConfirmDelete(''); }}
           >
             <Icon size={13} /> {label}
           </button>
@@ -236,7 +207,7 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
       </div>
 
       {mode === 'manage' ? (
-        <div className="space-y-2">
+        <div className="space-y-2 mt-3">
           {list.length ? list.map((a) => (
             <div key={a.nick} className={`vsg-account-row ${accounts?.active === a.nick ? 'on' : ''}`}>
               <Avatar nick={a.nick} size={38} online={accounts?.active === a.nick} />
@@ -265,92 +236,63 @@ export default function AccountModal({ accounts, onClose, onDone, pushToast, ini
               </button>
             </div>
           )) : (
-            <div className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center text-[11px] text-cw-muted">
-              {t('home.noAccountHint')}
+            <div className="acct-empty !py-6">
+              <div className="acct-empty-ic"><UserRound size={20} /></div>
+              <div>
+                <div className="text-[12px] font-semibold text-white">Пока нет аккаунтов</div>
+                <div className="mt-1 text-[11px] text-cw-muted">Создайте первый offline-аккаунт на вкладке «Регистрация».</div>
+              </div>
             </div>
           )}
         </div>
       ) : null}
 
       {(mode === 'login' || mode === 'register') ? (
-        <form onSubmit={submitAuth} className="space-y-3">
-          <div>
-            <label className="label">{t('auth.nick')}</label>
-            <input
-              className="input font-mono"
-              value={form.nick}
-              onChange={(e) => setField('nick', e.target.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16))}
-              placeholder="Steve"
-              autoFocus
-              spellCheck={false}
-            />
-            <div className="mt-1 text-[10px] text-cw-muted">{t('auth.nickHint')}</div>
-          </div>
-          <div>
-            <label className="label">{t('auth.password')}</label>
-            <input
-              className="input"
-              type="password"
-              value={form.password}
-              onChange={(e) => setField('password', e.target.value)}
-              placeholder="••••••••"
-            />
-            <div className="mt-1 text-[10px] text-cw-muted">{t('auth.passwordHint')}</div>
-          </div>
-          {mode === 'register' ? (
-            <div>
-              <label className="label">Повторите пароль</label>
-              <input
-                className="input"
-                type="password"
-                value={form.confirm}
-                onChange={(e) => setField('confirm', e.target.value)}
-                placeholder="••••••••"
-              />
-            </div>
-          ) : null}
-          <button type="submit" className="btn btn-primary w-full !py-3" disabled={busy || form.nick.length < 3 || form.password.length < 4}>
-            {busy ? <Loader2 size={15} className="animate-spin" /> : mode === 'register' ? <UserPlus size={15} /> : <LogIn size={15} />}
-            {mode === 'register' ? t('auth.submitRegister') : t('auth.submitLogin')}
-          </button>
-        </form>
+        <div className="mt-3">
+          <AuthForm
+            mode={mode}
+            onMode={setMode}
+            autoFocus
+            pushToast={pushToast}
+            onDone={async (res) => {
+              setMode('manage');
+              await onDone?.(res);
+            }}
+          />
+        </div>
       ) : null}
 
       {mode === 'password' ? (
         active ? (
-          <form onSubmit={changePassword} className="space-y-3">
-            <div className="rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-[11px] text-cw-muted">
-              Пароль для аккаунта <span className="font-semibold text-white">{active.nick}</span>. Он не связан с Mojang/Microsoft.
+          <form onSubmit={changePassword} className="space-y-3 mt-3">
+            <div className="acct-note">
+              Пароль для аккаунта <span className="font-semibold text-white">{active.nick}</span>. Он не связан с Mojang/Microsoft и хранится как bcrypt-хэш.
             </div>
-            <div>
+            <div className="acct-field">
               <label className="label">Текущий пароль</label>
-              <input className="input" type="password" value={form.current} onChange={(e) => setField('current', e.target.value)} placeholder="••••••••" autoFocus />
+              <input className="input" type="password" value={pwd.current} onChange={(e) => setPwd((p) => ({ ...p, current: e.target.value }))} placeholder="••••••••" autoFocus />
             </div>
-            <div>
+            <div className="acct-field">
               <label className="label">Новый пароль</label>
-              <input className="input" type="password" value={form.password} onChange={(e) => setField('password', e.target.value)} placeholder="••••••••" />
+              <input className="input" type="password" value={pwd.next} onChange={(e) => setPwd((p) => ({ ...p, next: e.target.value }))} placeholder="••••••••" />
             </div>
-            <div>
+            <div className="acct-field">
               <label className="label">Повторите новый пароль</label>
-              <input className="input" type="password" value={form.confirm} onChange={(e) => setField('confirm', e.target.value)} placeholder="••••••••" />
+              <input className="input" type="password" value={pwd.confirm} onChange={(e) => setPwd((p) => ({ ...p, confirm: e.target.value }))} placeholder="••••••••" />
             </div>
             <div className="flex gap-2 justify-end">
-              <button type="button" className="btn btn-ghost" onClick={() => switchMode('manage')}>{t('common.cancel')}</button>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Сохранить пароль
+              <button type="button" className="btn btn-ghost" onClick={() => setMode('manage')}>{t('common.cancel')}</button>
+              <button type="submit" className="btn btn-primary" disabled={pwdBusy}>
+                {pwdBusy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Сохранить пароль
               </button>
             </div>
           </form>
         ) : (
-          <div className="text-[12px] text-cw-muted">Сначала войдите в аккаунт.</div>
+          <div className="acct-note mt-3">Сначала войдите в аккаунт.</div>
         )
       ) : null}
 
-      {error ? (
-        <div className="mt-3 text-[12px] text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2 whitespace-pre-line">
-          {error}
-        </div>
-      ) : null}
+      {error ? <div className="acct-error mt-3">{error}</div> : null}
     </Modal>
   );
 }

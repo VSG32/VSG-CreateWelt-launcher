@@ -4,6 +4,7 @@ import TitleBar from './components/TitleBar';
 import Sidebar from './components/Sidebar';
 import SplashOverlay from './components/SplashOverlay';
 import AccountModal from './components/AccountModal';
+import AccountOnboarding from './components/AccountOnboarding';
 import Modal from './components/Modal';
 import Toast from './components/Toast';
 import UpdateBanner from './components/UpdateBanner';
@@ -24,6 +25,7 @@ export default function App() {
   const [anticheat, setAnticheat] = useState(null);
   const [toast, setToast] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [onboardingSkips, setOnboardingSkips] = useState(0);
   const [accountMode, setAccountMode] = useState('register');
   const [install, setInstall] = useState({ active: false, progress: INITIAL_PROGRESS, error: null });
   const [playState, setPlayState] = useState({ active: false, title: '', error: '', running: false });
@@ -221,6 +223,13 @@ export default function App() {
   }
 
   const splashVisible = Boolean(install.active || install.error || !appState.settings.installed);
+  const onboardingVisible = Boolean(
+    !splashVisible &&
+      appState.settings.installed &&
+      !appState.accounts?.active &&
+      !onboardingSkips &&
+      !accountOpen
+  );
 
   return (
     <div className="app-shell">
@@ -291,6 +300,21 @@ export default function App() {
           onDone={async (res) => {
             await refresh();
             if (res?.active) setAccountMode('login');
+          }}
+          pushToast={pushToast}
+        />
+      ) : null}
+
+      {onboardingVisible ? (
+        <AccountOnboarding
+          accounts={appState.accounts?.accounts || []}
+          server={`${appState.settings.server.host}:${appState.settings.server.port}`}
+          version={appState.appVersion}
+          background={background}
+          onSkip={() => setOnboardingSkips((n) => n + 1)}
+          onDone={async (res) => {
+            await refresh();
+            if (res?.active) setOnboardingSkips((n) => n + 1);
           }}
           pushToast={pushToast}
         />

@@ -124,11 +124,14 @@ function registerIpc() {
   });
   ipcMain.handle('mods:install', async (_e, params) => {
     try {
-      const res = await modsapi.installMod(params);
+      const progress = (payload) => send('mods:progress', { action: 'install', ...payload });
+      const res = await modsapi.installMod(params, { onProgress: progress });
       await anticheat.scanMods().catch((err) => logger.warn('Пост-скан модов не удался:', err.message));
+      send('mods:progress', { action: 'install', phase: 'done', title: 'Готово', percent: 100 });
       return { ok: true, ...res };
     } catch (err) {
       logger.error('Установка мода провалена:', err);
+      send('mods:progress', { action: 'install', phase: 'error', title: 'Ошибка установки', detail: err.message });
       return {
         ok: false,
         error: err.code || 'ERROR',
@@ -148,14 +151,19 @@ function registerIpc() {
   ipcMain.handle('mods:validateKey', async (_e, key) => modsapi.validateCurseforgeKey(key));
   ipcMain.handle('mods:update', async (_e, params) => {
     try {
-      return { ok: true, ...(await modsapi.updateMod(params || {})) };
+      const progress = (payload) => send('mods:progress', { action: 'update', ...payload });
+      const res = await modsapi.updateMod(params || {}, { onProgress: progress });
+      send('mods:progress', { action: 'update', phase: 'done', title: 'Готово', percent: 100 });
+      return { ok: true, ...res };
     } catch (err) {
+      send('mods:progress', { action: 'update', phase: 'error', title: 'Ошибка обновления', detail: err.message });
       return { ok: false, error: err.code || 'ERROR', message: err.message };
     }
   });
   ipcMain.handle('mods:updateAll', async () => {
     try {
-      return { ok: true, ...(await modsapi.updateAll()) };
+      const progress = (payload) => send('mods:progress', { action: 'updateAll', ...payload });
+      return { ok: true, ...(await modsapi.updateAll({ onProgress: progress })) };
     } catch (err) {
       return { ok: false, error: err.code || 'ERROR', message: err.message };
     }
@@ -182,7 +190,9 @@ function registerIpc() {
   });
   ipcMain.handle('boost:installMods', async () => {
     try {
-      const res = await modsapi.installBoostPack();
+      const res = await modsapi.installBoostPack({
+        onProgress: (payload) => send('mods:progress', { action: 'boost', ...payload })
+      });
       return { ok: true, ...res };
     } catch (err) {
       logger.error('Boost pack install failed:', err);

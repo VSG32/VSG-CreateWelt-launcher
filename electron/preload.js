@@ -7,6 +7,7 @@ const EVENT_CHANNELS = new Set([
   'game-log',
   'game-exit',
   'game-error',
+  'mods:progress',
   'update:available',
   'update:progress'
 ]);

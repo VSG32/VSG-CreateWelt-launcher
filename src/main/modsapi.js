@@ -59,6 +59,15 @@ function clearCache() {
   }
 }
 
+function report(onProgress, payload) {
+  if (typeof onProgress !== 'function') return;
+  try {
+    onProgress(payload);
+  } catch {
+    /* progress listeners must never break installs */
+  }
+}
+
 function safeFilename(name, fallback = 'mod.jar') {
   const base = path.basename(String(name || '').replace(/\\/g, '/'));
   const cleaned = base.replace(/[^\w.\-+() ]/g, '_').trim();
@@ -364,18 +373,28 @@ function conflictError(conflicts) {
 }
 
 async function installModrinth(projectId, options = {}) {
-  const { depth = 0, installed = new Set(), seen = new Set(), parentTitle = '', versionId = null, allowConflicts = false } = options;
+  const {
+    depth = 0,
+    installed = new Set(),
+    seen = new Set(),
+    parentTitle = '',
+    versionId = null,
+    allowConflicts = false,
+    onProgress = null
+  } = options;
   if (depth > 3) return { installed: [], skipped: [], optional: [], conflicts: [] };
   const seenKey = `modrinth:${projectId}`;
   if (seen.has(seenKey)) return { installed: [], skipped: [], optional: [], conflicts: [] };
   seen.add(seenKey);
 
+  report(onProgress, { phase: 'resolve', title: 'Поиск версии для 1.21.1 / NeoForge…', projectId, percent: 8 });
   const details = await getProjectDetails({ projectId, source: 'modrinth' });
   const rawVersion = versionId
     ? await modrinthVersionById(versionId)
     : pickLatest(await modrinthVersions(projectId));
   if (!rawVersion) throw new Error('Нет подходящей версии для 1.21.1 / NeoForge.');
   const version = normalizeModrinthVersion(rawVersion);
+  const projectTitle = details.project.title || version.name || projectId;
 
   const file = rawVersion.files && (rawVersion.files.find((f) => f.primary) || rawVersion.files[0]);
   if (!file) throw new Error('У версии нет файла для скачивания.');
@@ -388,7 +407,7 @@ async function installModrinth(projectId, options = {}) {
   const conflicts = checkConflicts({
     projectId,
     source: 'modrinth',
-    title: details.project.title,
+    title: projectTitle,
     slug: details.project.slug,
     filename
   });
@@ -396,10 +415,22 @@ async function installModrinth(projectId, options = {}) {
 
   const dest = path.join(modsDir(), filename);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  report(onProgress, { phase: 'download', title: `Скачивание: ${projectTitle}`, filename, percent: 12 });
   await download(file.url, dest, {
     sha1: file.hashes && file.hashes.sha1,
     size: file.size || undefined,
-    force: Boolean(options.force)
+    force: Boolean(options.force),
+    onProgress: (received, total) => {
+      const percent = total ? 12 + Math.round((received / total) * 78) : 45;
+      report(onProgress, {
+        phase: 'download',
+        title: `Скачивание: ${projectTitle}`,
+        filename,
+        received,
+        total,
+        percent
+      });
+    }
   });
   recordMod(instanceName(), {
     filename,
@@ -415,6 +446,7 @@ async function installModrinth(projectId, options = {}) {
   });
   logger.info('Установлен мод Modrinth:', filename);
   installed.add(filename);
+  report(onProgress, { phase: 'install', title: `Установлен: ${projectTitle}`, filename, percent: 100 });
 
   const installedList = [{ filename, title: details.project.title || version.name, versionId: version.id }];
   const skippedList = [];
@@ -431,7 +463,8 @@ async function installModrinth(projectId, options = {}) {
         installed,
         seen,
         parentTitle: details.project.title,
-        allowConflicts
+        allowConflicts,
+        onProgress
       });
       installedList.push(...res.installed);
       skippedList.push(...res.skipped);
@@ -445,12 +478,21 @@ async function installModrinth(projectId, options = {}) {
 }
 
 async function installCurseforge(modId, options = {}) {
-  const { depth = 0, installed = new Set(), seen = new Set(), parentTitle = '', versionId = null, allowConflicts = false } = options;
+  const {
+    depth = 0,
+    installed = new Set(),
+    seen = new Set(),
+    parentTitle = '',
+    versionId = null,
+    allowConflicts = false,
+    onProgress = null
+  } = options;
   if (depth > 3) return { installed: [], skipped: [], optional: [], conflicts: [] };
   const seenKey = `curseforge:${modId}`;
   if (seen.has(seenKey)) return { installed: [], skipped: [], optional: [], conflicts: [] };
   seen.add(seenKey);
 
+  report(onProgress, { phase: 'resolve', title: 'Запрос CurseForge…', projectId: String(modId), percent: 8 });
   const details = await getProjectDetails({ projectId: modId, source: 'curseforge' });
   let file;
   if (versionId) {
@@ -482,12 +524,25 @@ async function installCurseforge(modId, options = {}) {
   });
   if (conflicts.length && !allowConflicts) throw conflictError(conflicts);
 
+  const projectTitle = details.project.title || file.name || String(modId);
   const dest = path.join(modsDir(), filename);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  report(onProgress, { phase: 'download', title: `Скачивание: ${projectTitle}`, filename, percent: 12 });
   await download(file.downloadUrl, dest, {
     sha1: file.hashes && file.hashes.sha1,
     size: file.fileSize || undefined,
-    force: Boolean(options.force)
+    force: Boolean(options.force),
+    onProgress: (received, total) => {
+      const percent = total ? 12 + Math.round((received / total) * 78) : 45;
+      report(onProgress, {
+        phase: 'download',
+        title: `Скачивание: ${projectTitle}`,
+        filename,
+        received,
+        total,
+        percent
+      });
+    }
   });
   recordMod(instanceName(), {
     filename,
@@ -503,6 +558,7 @@ async function installCurseforge(modId, options = {}) {
   });
   logger.info('Установлен мод CurseForge:', filename);
   installed.add(filename);
+  report(onProgress, { phase: 'install', title: `Установлен: ${projectTitle}`, filename, percent: 100 });
 
   const installedList = [{ filename, title: details.project.title || file.name, versionId: file.id }];
   const skippedList = [];
@@ -519,7 +575,8 @@ async function installCurseforge(modId, options = {}) {
         installed,
         seen,
         parentTitle: details.project.title,
-        allowConflicts
+        allowConflicts,
+        onProgress
       });
       installedList.push(...res.installed);
       skippedList.push(...res.skipped);
@@ -532,12 +589,12 @@ async function installCurseforge(modId, options = {}) {
   return { installed: installedList, skipped: skippedList, optional, conflicts };
 }
 
-async function installMod({ projectId, source = 'modrinth', versionId = null, allowConflicts = false, force = false } = {}) {
+async function installMod({ projectId, source = 'modrinth', versionId = null, allowConflicts = false, force = false } = {}, { onProgress = null } = {}) {
   if (!projectId) throw new Error('Не указан мод для установки.');
   if (source === 'curseforge') {
-    return installCurseforge(projectId, { versionId, allowConflicts, force });
+    return installCurseforge(projectId, { versionId, allowConflicts, force, onProgress });
   }
-  return installModrinth(projectId, { versionId, allowConflicts, force });
+  return installModrinth(projectId, { versionId, allowConflicts, force, onProgress });
 }
 
 function removeMod(filename) {
@@ -592,24 +649,28 @@ async function checkUpdates() {
   return { updates };
 }
 
-async function updateMod({ filename } = {}) {
+async function updateMod({ filename } = {}, { onProgress = null } = {}) {
   const safe = path.basename(String(filename || ''));
   const { listInstalledMods } = require('./modpack');
   const record = listInstalledMods(instanceName()).mods.find((m) => m.filename === safe);
   if (!record) throw new Error('Мод не найден в modlist.json.');
   if (!record.projectId) throw new Error('Источник мода неизвестен — обновление недоступно.');
+  report(onProgress, { phase: 'resolve', title: `Проверка обновления: ${record.title || safe}`, filename: safe, percent: 6 });
   const latest = await latestForRecord(record);
   if (!latest) throw new Error('Не удалось найти новую версию.');
   if (record.versionId && String(latest.id) === String(record.versionId)) {
     return { updated: false, filename: safe, reason: 'up-to-date' };
   }
-  const result = await installMod({
-    projectId: record.projectId,
-    source: record.source,
-    versionId: latest.id,
-    allowConflicts: true,
-    force: true
-  });
+  const result = await installMod(
+    {
+      projectId: record.projectId,
+      source: record.source,
+      versionId: latest.id,
+      allowConflicts: true,
+      force: true
+    },
+    { onProgress }
+  );
   const newFile = (result.installed && result.installed[0] && result.installed[0].filename) || safe;
   if (newFile !== safe) {
     try {
@@ -624,18 +685,26 @@ async function updateMod({ filename } = {}) {
   return { updated: true, filename: newFile, previous: safe, latestVersion: latest.name || latest.fileName, result };
 }
 
-async function updateAll() {
+async function updateAll({ onProgress = null } = {}) {
   const { updates } = await checkUpdates();
   let updated = 0;
   const errors = [];
-  for (const item of updates) {
+  for (let i = 0; i < updates.length; i += 1) {
+    const item = updates[i];
+    report(onProgress, {
+      phase: 'update',
+      title: `Обновление ${i + 1} из ${updates.length}: ${item.title}`,
+      filename: item.filename,
+      percent: Math.round((i / Math.max(updates.length, 1)) * 100)
+    });
     try {
-      const res = await updateMod({ filename: item.filename });
+      const res = await updateMod({ filename: item.filename }, { onProgress });
       if (res.updated) updated += 1;
     } catch (err) {
       errors.push({ filename: item.filename, message: err.message });
     }
   }
+  report(onProgress, { phase: 'done', title: 'Обновление завершено', percent: 100, updated, errors: errors.length });
   return { updated, errors };
 }
 
@@ -679,9 +748,17 @@ async function installBoostPack({ onProgress } = {}) {
   const errors = [];
   for (let i = 0; i < BOOST_PACK.length; i += 1) {
     const entry = BOOST_PACK[i];
-    if (onProgress) onProgress({ title: entry.title, index: i + 1, total: BOOST_PACK.length });
+    if (onProgress) {
+      onProgress({
+        phase: 'boost',
+        title: `Оптимизаторы ${i + 1} из ${BOOST_PACK.length}: ${entry.title}`,
+        index: i + 1,
+        total: BOOST_PACK.length,
+        percent: Math.round((i / BOOST_PACK.length) * 100)
+      });
+    }
     try {
-      const res = await installModrinth(entry.id, { parentTitle: 'FPS Boost Pack' });
+      const res = await installModrinth(entry.id, { parentTitle: 'FPS Boost Pack', onProgress });
       installed.push(...(res.installed || []));
       skipped.push(...(res.skipped || []));
     } catch (err) {
@@ -689,6 +766,7 @@ async function installBoostPack({ onProgress } = {}) {
       logger.warn('Boost pack: не удалось установить', entry.title, err.message);
     }
   }
+  if (onProgress) onProgress({ phase: 'done', title: 'Оптимизаторы установлены', percent: 100 });
   return { installed, skipped, errors };
 }
 
