@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "installed": false,
+  "instance": "CreateWelt",
+  "server": {
+    "host": "createwelt.play.ski",
+    "port": 25565
+  },
+  "memory": {
+    "ramMb": 4096,
+    "auto": false
+  },
+  "java": {
+    "customPath": "",
+    "jvmArgs": ""
+  },
+  "game": {
+    "closeOnLaunch": false,
+    "reopenAfterExit": true,
+    "windowWidth": 1280,
+    "windowHeight": 800,
+    "autoConnect": true
+  },
+  "ui": {
+    "backgroundMode": "random",
+    "background": "",
+    "splashSeen": false,
+    "reduceMotion": false,
+    "sounds": true
+  },
+  "boost": {
+    "preset": "balanced",
+    "fpsJvm": true,
+    "renderDistance": 10,
+    "limitRenderDistance": true,
+    "particles": true,
+    "noClouds": true,
+    "fastGraphics": true,
+    "noAnimations": false,
+    "noVsync": false,
+    "highPriority": false,
+    "cleanCache": false,
+    "disableAo": true,
+    "entityDistance": 0.75,
+    "limitSimulationDistance": true,
+    "simulationDistance": 10,
+    "unlimitedFps": true,
+    "mipmap0": false,
+    "askApplied": false
+  },
+  "mods": {
+    "curseforgeApiKey": "",
+    "autoDependencies": true
+  },
+  "anticheat": {
+    "required": true,
+    "enabled": true,
+    "sha256": "",
+    "signature": "",
+    "version": "",
+    "blocklistUrl": "https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/blocklist.json",
+    "updateUrl": "https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/anticheat.json"
+  },
+  "update": {
+    "checkAtStart": false,
+    "url": "https://github.com/VSG32/VSG-CreateWelt-launcher/releases/latest/download/latest.json"
+  },
+  "updates": {
+    "github_repo": "VSG32/VSG-CreateWelt-launcher",
+    "anticheat_repo": "VSG32/VSG-CreateWelt-anticheat",
+    "modpack_repo": "VSG32/VSG-CreateWelt-modpack",
+    "channel": "stable",
+    "auto_check": true,
+    "check_interval_minutes": 60,
+    "public_key_ed25519": "tjR281+PwVfiOZX57oR5TABggiQC5fh0tVW7kpIhO+Y="
+  },
+  "paths": {
+    "gameDir": "",
+    "javaOverride": ""
+  }
+}

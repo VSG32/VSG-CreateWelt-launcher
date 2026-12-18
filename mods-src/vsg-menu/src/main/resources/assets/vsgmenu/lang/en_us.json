@@ -1,0 +1,10 @@
+{
+  "vsgmenu.title": "VSG-CreateWelt",
+  "vsgmenu.singleplayer": "Singleplayer",
+  "vsgmenu.multiplayer": "Multiplayer",
+  "vsgmenu.settings": "Settings",
+  "vsgmenu.mods": "Mods",
+  "vsgmenu.exit": "Quit Game",
+  "vsgmenu.exit.title": "Quit Minecraft?",
+  "vsgmenu.exit.message": "Are you sure you want to close the game?"
+}

@@ -1,0 +1,355 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ShieldAlert, ShieldCheck, Sparkles, Trash2, CheckCircle2 } from 'lucide-react';
+import TitleBar from './components/TitleBar';
+import Sidebar from './components/Sidebar';
+import SplashOverlay from './components/SplashOverlay';
+import AccountModal from './components/AccountModal';
+import Modal from './components/Modal';
+import Toast from './components/Toast';
+import Home from './pages/Home';
+import Mods from './pages/Mods';
+import Boost from './pages/Boost';
+import Settings from './pages/Settings';
+import { vsg } from './lib/bridge';
+import { t } from './lib/i18n';
+import { BACKGROUNDS, bgUrl, pickBackground } from './lib/format';
+
+const INITIAL_PROGRESS = { title: 'Проверка файлов…', percent: 0, detail: '' };
+
+export default function App() {
+  const [appState, setAppState] = useState(null);
+  const [tab, setTab] = useState('home');
+  const [server, setServer] = useState(null);
+  const [anticheat, setAnticheat] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState('register');
+  const [install, setInstall] = useState({ active: false, progress: INITIAL_PROGRESS, error: null });
+  const [playState, setPlayState] = useState({ active: false, title: '', error: '', running: false });
+  const [playReport, setPlayReport] = useState(null);
+  const [boostPrompt, setBoostPrompt] = useState(false);
+  const [whitelistTarget, setWhitelistTarget] = useState(null);
+  const [understand, setUnderstand] = useState(false);
+  const toastTimer = useRef(null);
+  const startedRef = useRef(false);
+
+  const background = useMemo(() => {
+    const ui = appState?.settings?.ui;
+    return bgUrl(pickBackground(ui?.backgroundMode, ui?.background, BACKGROUNDS));
+  }, [appState?.settings?.ui?.backgroundMode, appState?.settings?.ui?.background]);
+
+  const pushToast = useCallback((message, type = 'info') => {
+    setToast({ message, type, id: Date.now() });
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 4200);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const state = await vsg.getState();
+      setAppState(state);
+      const [ac, srv] = await Promise.all([vsg.anticheat.status(), vsg.server.status(false)]);
+      setAnticheat(ac);
+      setServer(srv);
+      setPlayState((p) => ({ ...p, running: Boolean(state.gameRunning) }));
+      return state;
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  }, []);
+
+  const startInstall = useCallback(async (force = false) => {
+    setInstall({ active: true, progress: INITIAL_PROGRESS, error: null });
+    try {
+      await vsg.install.start(force);
+      const state = await refresh();
+      setInstall((s) => ({ ...s, active: false, progress: { ...s.progress, percent: 100 } }));
+      setAccountMode(state?.accounts?.accounts?.length ? 'login' : 'register');
+      if (state && !state.settings.boost.askApplied) setBoostPrompt(true);
+      return true;
+    } catch (err) {
+      setInstall((s) => ({ ...s, active: false, error: err?.message || String(err) }));
+      return false;
+    }
+  }, [refresh]);
+
+  useEffect(() => {
+    refresh().then((state) => {
+      if (!state) return;
+      setAccountMode(state.accounts.accounts.length ? 'login' : 'register');
+      if (state.firstRun && !startedRef.current) {
+        startedRef.current = true;
+        startInstall(false);
+      }
+    });
+
+    const offInstall = vsg.on('install:progress', (p) => {
+      setInstall((s) => ({ ...s, active: !p.done && !p.error, progress: { ...s.progress, ...p }, error: p.error ? p.detail || p.title : null }));
+      if (p.done) setInstall((s) => ({ ...s, active: false }));
+    });
+    const offPlay = vsg.on('play:progress', (p) => {
+      setPlayState((s) => ({ ...s, active: !p.error, title: p.title || s.title, error: p.error ? p.detail || p.title : s.error }));
+    });
+    const offPlayState = vsg.on('play:state', (p) => {
+      setPlayState((s) => ({ ...s, running: Boolean(p.running) }));
+      if (!p.running) refresh();
+    });
+    const offExit = vsg.on('game-exit', () => {
+      setPlayState({ active: false, title: '', error: '', running: false });
+      refresh();
+    });
+
+    const interval = setInterval(() => {
+      vsg.server.status(false).then(setServer);
+    }, 60000);
+    return () => {
+      offInstall();
+      offPlay();
+      offPlayState();
+      offExit();
+      clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onPlay = useCallback(async () => {
+    setPlayState({ active: true, title: 'Проверка античита…', error: '', running: false });
+    try {
+      const res = await vsg.play();
+      if (!res?.ok) {
+        setPlayState((s) => ({ ...s, active: false, error: res?.message || 'Не удалось запустить игру' }));
+        pushToast(res?.message || t('play.blocked'), 'error');
+        refresh();
+        return;
+      }
+      setPlayState({ active: false, title: '', error: '', running: true });
+      const r = res.report || {};
+      if ((r.removed?.length || 0) + (r.quarantined?.length || 0) + (r.suspicious?.length || 0) > 0) {
+        setPlayReport(r);
+      }
+      refresh();
+    } catch (err) {
+      setPlayState({ active: false, error: err?.message || String(err), running: false });
+      pushToast(err?.message || String(err), 'error');
+    }
+  }, [pushToast, refresh]);
+
+  const restoreAnticheat = useCallback(async () => {
+    const res = await vsg.anticheat.restore();
+    if (res?.ok) {
+      pushToast?.('Античит восстановлен и проверен', 'success');
+      await refresh();
+    } else {
+      pushToast?.(res?.message || 'Не удалось восстановить античит', 'error');
+    }
+  }, [pushToast, refresh]);
+
+  async function approveBoost() {
+    await vsg.boost.applyPreset('balanced');
+    await vsg.boost.apply();
+    setBoostPrompt(false);
+    pushToast('Буст «Баланс» применён', 'success');
+    refresh();
+  }
+
+  async function skipBoost() {
+    await vsg.saveSettings({ boost: { askApplied: true } });
+    setBoostPrompt(false);
+    refresh();
+  }
+
+  async function addWhitelist() {
+    if (!whitelistTarget || !understand) return;
+    try {
+      await vsg.anticheat.whitelist({ filename: whitelistTarget.file, reason: 'Подтверждено пользователем' });
+      pushToast(`Добавлен в whitelist: ${whitelistTarget.file}`, 'success');
+      setWhitelistTarget(null);
+      setUnderstand(false);
+    } catch (err) {
+      pushToast(err?.message || String(err), 'error');
+    }
+  }
+
+  if (!appState) {
+    return (
+      <div className="app-shell">
+        <div className="splash" style={{ backgroundImage: `url("${bgUrl(BACKGROUNDS[0])}")` }}>
+          <div className="splash-card">
+            <img src="./logo.png" alt="" className="w-20 h-20 mx-auto rounded-2xl" />
+            <div className="mt-4 text-[12px] text-cw-muted animate-pulse">{t('common.loading')}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const splashVisible = Boolean(install.active || install.error || !appState.settings.installed);
+
+  return (
+    <div className="app-shell">
+      <div className="app-bg" style={{ backgroundImage: `url("${background}")` }} />
+      <div className="aurora w-[420px] h-[420px] bg-cyan-500/20 -top-32 -left-24" />
+      <div className="aurora w-[520px] h-[520px] bg-fuchsia-600/20 bottom-0 right-0" style={{ animationDelay: '-6s' }} />
+
+      <TitleBar
+        appVersion={appState.appVersion}
+        onMinimize={() => vsg.window.minimize()}
+        onMaximize={() => vsg.window.maximize()}
+        onClose={() => vsg.window.close()}
+      />
+
+      <div className="layout">
+        <Sidebar
+          tab={tab}
+          onTab={setTab}
+          anticheatOk={Boolean(anticheat?.ok)}
+          serverOnline={Boolean(server?.online)}
+          appVersion={appState.appVersion}
+        />
+        <main className="content">
+          {tab === 'home' ? (
+            <Home
+              state={appState}
+              server={server}
+              anticheat={anticheat}
+              playState={playState}
+              onPlay={onPlay}
+              onAccount={() => setAccountOpen(true)}
+              onRestoreAnticheat={restoreAnticheat}
+              onRefresh={refresh}
+              pushToast={pushToast}
+            />
+          ) : null}
+          {tab === 'mods' ? (
+            <Mods state={appState} onRefresh={refresh} pushToast={pushToast} onGoSettings={() => setTab('settings')} />
+          ) : null}
+          {tab === 'boost' ? <Boost state={appState} onRefresh={refresh} pushToast={pushToast} /> : null}
+          {tab === 'settings' ? (
+            <Settings
+              state={appState}
+              anticheat={anticheat}
+              onRefresh={refresh}
+              onAccount={() => setAccountOpen(true)}
+              onRestoreAnticheat={restoreAnticheat}
+              pushToast={pushToast}
+            />
+          ) : null}
+        </main>
+      </div>
+
+      {accountOpen ? (
+        <AccountModal
+          accounts={appState.accounts}
+          initialMode={accountMode}
+          onClose={() => setAccountOpen(false)}
+          onDone={async (res) => {
+            await refresh();
+            if (res?.active) setAccountMode('login');
+          }}
+          pushToast={pushToast}
+        />
+      ) : null}
+
+      {boostPrompt ? (
+        <Modal
+          title={t('home.firstBoostTitle')}
+          subtitle={t('home.firstBoostText')}
+          icon={<Sparkles size={22} className="text-fuchsia-300" />}
+          maxWidth={480}
+        >
+          <div className="flex gap-2 justify-end">
+            <button type="button" className="btn btn-ghost" onClick={skipBoost}>{t('home.firstBoostNo')}</button>
+            <button type="button" className="btn btn-primary" onClick={approveBoost}>{t('home.firstBoostYes')}</button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {playReport ? (
+        <Modal
+          title={t('play.removedTitle')}
+          subtitle="Античит проверил папку mods перед запуском."
+          icon={<ShieldAlert size={22} className="text-amber-300" />}
+          onClose={() => setPlayReport(null)}
+          maxWidth={620}
+        >
+          {playReport.removed?.length ? (
+            <div className="mb-3">
+              <div className="label text-rose-300">Удалено</div>
+              {playReport.removed.map((r) => (
+                <div key={r.file} className="flex items-center gap-2 text-[11px] text-cw-muted py-1 border-b border-white/5">
+                  <Trash2 size={12} className="text-rose-300" /> <span className="font-mono">{r.file}</span>
+                  <span className="ml-auto">{r.reason}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {playReport.quarantined?.length ? (
+            <div className="mb-3">
+              <div className="label text-amber-300">Карантин</div>
+              {playReport.quarantined.map((r) => (
+                <div key={r.file} className="flex items-center gap-2 text-[11px] text-cw-muted py-1 border-b border-white/5">
+                  <AlertTriangle size={12} className="text-amber-300" /> <span className="font-mono">{r.file}</span>
+                  <span className="ml-auto">{r.reason}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {playReport.suspicious?.length ? (
+            <div>
+              <div className="label text-fuchsia-300">{t('play.suspiciousTitle')}</div>
+              <div className="text-[10px] text-cw-muted mb-2">{t('play.suspiciousHint')}</div>
+              {playReport.suspicious.map((r) => (
+                <div key={r.file} className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] text-white truncate">{r.file}</span>
+                    <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={() => { setWhitelistTarget(r); setUnderstand(false); }}>
+                      <ShieldCheck size={12} /> whitelist
+                    </button>
+                  </div>
+                  <div className="mt-1 text-[9px] text-cw-muted">{r.reasons?.join(', ')}</div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div className="mt-4 text-right">
+            <button type="button" className="btn btn-primary" onClick={() => setPlayReport(null)}>{t('common.close')}</button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {whitelistTarget ? (
+        <Modal
+          title="Подтвердите whitelist"
+          subtitle={`Мод «${whitelistTarget.file}» будет исключён из проверок античита.`}
+          icon={<AlertTriangle size={22} className="text-amber-300" />}
+          onClose={() => setWhitelistTarget(null)}
+          maxWidth={500}
+        >
+          <label className="flex items-start gap-2 text-[12px] text-cw-muted cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={understand} onChange={(e) => setUnderstand(e.target.checked)} />
+            Я понимаю, что этот мод помечен эвристикой и может быть читом. Я добавляю его в whitelist на свой риск.
+          </label>
+          <div className="flex justify-end gap-2 mt-4">
+            <button type="button" className="btn btn-ghost" onClick={() => setWhitelistTarget(null)}>{t('common.cancel')}</button>
+            <button type="button" className="btn btn-primary" disabled={!understand} onClick={addWhitelist}>
+              <CheckCircle2 size={14} /> {t('common.apply')}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {splashVisible ? (
+        <SplashOverlay
+          progress={install.progress}
+          background={bgUrl(BACKGROUNDS[0])}
+          error={install.error}
+          onRetry={() => startInstall(true)}
+        />
+      ) : null}
+
+      <Toast toast={toast} />
+    </div>
+  );
+}
+

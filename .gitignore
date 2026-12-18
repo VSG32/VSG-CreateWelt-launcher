@@ -1,0 +1,31 @@
+node_modules/
+dist/
+build/backup-before-repair/
+build/anticheat/
+mods-src/*/build/
+mods-src/*/.gradle/
+keys/*.pem
+keys/*.key
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.bbmodel
+
+# generated artifacts that are reproducible
+dist/renderer/
+src/renderer/public/backgrounds/
+src/renderer/public/logo.png
+src/renderer/public/favicon.png
+
+# bootstrap secrets / large generated assets
+1.txt
+.env
+*token*
+resources/modpack/mods/
+resources/anticheat/VSG-Anticheat.exe
+resources/anticheat/VSG-Anticheat.exe.sig
+resources/anticheat/anticheat.json
+
+anticheat/VSG-Anticheat/bin/
+anticheat/VSG-Anticheat/obj/

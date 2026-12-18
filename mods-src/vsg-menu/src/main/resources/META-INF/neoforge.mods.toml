@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="vsgmenu"
+version="1.0.0"
+displayName="VSG CreateWelt Menu"
+authors="VSG"
+description="Animated custom main menu for VSG-CreateWelt (Minecraft 1.21.1 / NeoForge)."
+clientSideOnly=true
+logoFile="logo.png"
+
+[[dependencies.vsgmenu]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.vsgmenu]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="CLIENT"
