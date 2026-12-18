@@ -8,6 +8,13 @@ const { USER_AGENT } = require('./http');
 const { getSettings } = require('./store');
 const { resolveGameDir, recordMod, readBundledModlist } = require('./modpack');
 const { detectConflicts, conflictMessage } = require('./modconflicts');
+const {
+  VEIL_MIN_VERSION,
+  COMPATIBILITY_ADVICE,
+  compareVersions,
+  veilState,
+  resolveDependencyTree
+} = require('./moddeps');
 const { mergeHits } = require('./modsearch');
 const logger = require('./logger');
 const { paths } = require('./paths');
@@ -152,6 +159,8 @@ function normalizeModrinthVersion(version) {
     dependencies: (version.dependencies || []).map((d) => ({
       projectId: d.project_id || '',
       versionId: d.version_id || '',
+      version: d.version || d.version_range || '',
+      fileName: d.file_name || '',
       type: d.dependency_type || 'required'
     }))
   };
@@ -358,6 +367,153 @@ function installedFilenames() {
   return out;
 }
 
+function modText(item) {
+  return String([item && item.title, item && item.slug, item && item.filename, item && item.projectId]
+    .filter(Boolean)
+    .join(' '))
+    .toLowerCase();
+}
+
+function dependencyAdapter() {
+  return {
+    getProject: async (projectId, versionId) => {
+      const details = await getProjectDetails({ projectId, source: 'modrinth' });
+      let version;
+      if (versionId) {
+        version = normalizeModrinthVersion(await modrinthVersionById(versionId));
+      } else {
+        version = pickLatest(details.versions);
+      }
+      if (!version) return { project: details.project, version: null };
+      let incompatible = false;
+      if (versionId) {
+        const games = version.gameVersions || [];
+        const loaders = (version.loaders || []).map((l) => String(l).toLowerCase());
+        incompatible =
+          (games.length > 0 && !games.includes(MC_VERSION)) ||
+          (loaders.length > 0 && !loaders.includes(LOADER));
+      }
+      return { project: details.project, version, incompatible };
+    }
+  };
+}
+
+function logDependencyIssue(issue, parentTitle = '') {
+  const payload = {
+    mod: issue.dependencyOf || parentTitle || issue.mod || '',
+    dependency: issue.title || issue.projectId || '',
+    version: issue.installedVersion || issue.versionId || '',
+    reason: issue.reason || issue.message || '',
+    code: issue.code || 'DEPENDENCY_ERROR',
+    stack: issue.detail || issue.stack || ''
+  };
+  logger.error('Зависимость мода:', JSON.stringify(payload));
+}
+
+function dependencyConflictError(issues) {
+  const messages = issues.map((i) => i.reason || i.message || `${i.projectId}: неизвестная ошибка зависимости`);
+  const err = new Error('Не удалось установить зависимости:\n' + messages.join('\n'));
+  err.code = 'DEPENDENCY_CONFLICT';
+  err.issues = issues;
+  err.conflicts = issues.map((i) => ({
+    with: i.with || i.title || i.projectId,
+    filename: i.filename || '',
+    reason: i.reason || i.message || '',
+    advice: i.advice || COMPATIBILITY_ADVICE,
+    rule: i.rule || i.code
+  }));
+  return err;
+}
+
+function scanInstalledCompatibility(instanceNameArg = null) {
+  const list = listInstalledModsSafe(instanceNameArg).mods || [];
+  const enabled = list.filter((m) => m && m.enabled !== false && !/\.disabled$/i.test(String(m.filename || '')));
+  const warnings = [];
+  const has = (tokens) => enabled.some((m) => tokens.some((token) => modText(m).includes(token)));
+
+  const iris = enabled.find((m) => modText(m).includes('iris'));
+  const sodium = enabled.find((m) => modText(m).includes('sodium') || modText(m).includes('embeddium'));
+  if (iris && !sodium) {
+    warnings.push({
+      code: 'IRIS_NO_SODIUM',
+      mod: iris.title || iris.filename,
+      filename: iris.filename || '',
+      disable: iris.filename || '',
+      disableName: iris.title || iris.filename,
+      reason: 'Iris не будет работать: отсутствует Sodium/Embeddium',
+      advice: 'Установите Sodium или Embeddium, совместимый с Sable/Veil, либо отключите Iris.'
+    });
+  }
+
+  if (sodium) {
+    const veil = veilState(enabled);
+    if (veil && compareVersions(veil.parts, VEIL_MIN_VERSION) < 0) {
+      const bundled = veil.via ? ` (в составе ${veil.via})` : '';
+      warnings.push({
+        code: 'VEIL_CONFLICT',
+        mod: sodium.title || sodium.filename,
+        filename: sodium.filename || '',
+        disable: sodium.filename || '',
+        disableName: sodium.title || sodium.filename,
+        reason:
+          `${sodium.title || sodium.filename || 'Sodium/Embeddium'} требует Veil ${VEIL_MIN_VERSION}+, ` +
+          `но установлен Veil ${veil.version}${bundled}.`,
+        advice: COMPATIBILITY_ADVICE
+      });
+    }
+  }
+
+  const knownCodes = new Set(warnings.map((w) => `${w.filename}:${w.code}`));
+  for (const target of enabled) {
+    const others = enabled.filter((m) => m !== target);
+    for (const conflict of detectConflicts(target, others)) {
+      if (conflict.rule === 'sodium-veil') continue;
+      const key = `${target.filename}:${conflict.with}:${conflict.rule}`;
+      if (knownCodes.has(key)) continue;
+      knownCodes.add(key);
+      warnings.push({
+        code: 'MOD_CONFLICT',
+        mod: target.title || target.filename,
+        filename: target.filename || '',
+        disable: target.filename || '',
+        disableName: target.title || target.filename,
+        reason: `${target.title || target.filename}: ${conflict.reason}`,
+        advice: conflict.advice || ''
+      });
+    }
+  }
+
+  return { ok: warnings.length === 0, warnings, scanned: enabled.length };
+}
+
+function listInstalledModsSafe(instanceNameArg) {
+  const { listInstalledMods } = require('./modpack');
+  return listInstalledMods(instanceNameArg || instanceName());
+}
+
+async function downloadPreservingExisting(url, dest, options = {}) {
+  const existed = fs.existsSync(dest);
+  try {
+    return await download(url, dest, options);
+  } catch (err) {
+    if (!existed) {
+      try {
+        fs.rmSync(dest, { force: true });
+      } catch {
+        /* ignore rollback failure */
+      }
+      try {
+        for (const entry of fs.readdirSync(path.dirname(dest))) {
+          if (entry.startsWith(`${path.basename(dest)}.part-`)) fs.rmSync(path.join(path.dirname(dest), entry), { force: true });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    throw err;
+  }
+}
+
 function checkConflicts({ projectId, source = 'modrinth', title = '', slug = '', filename = '' }) {
   const installed = installedRecords().filter((m) => !(m.projectId && String(m.projectId) === String(projectId) && m.source === source));
   return detectConflicts({ projectId, title, slug, filename }, installed);
@@ -380,11 +536,14 @@ async function installModrinth(projectId, options = {}) {
     parentTitle = '',
     versionId = null,
     allowConflicts = false,
+    backupMods = false,
     onProgress = null
   } = options;
-  if (depth > 3) return { installed: [], skipped: [], optional: [], conflicts: [] };
+  const collectedIssues = options.issues || [];
+  let createdBackup = false;
+  if (depth > 3) return { installed: [], skipped: [], optional: [], conflicts: [], issues: collectedIssues };
   const seenKey = `modrinth:${projectId}`;
-  if (seen.has(seenKey)) return { installed: [], skipped: [], optional: [], conflicts: [] };
+  if (seen.has(seenKey)) return { installed: [], skipped: [], optional: [], conflicts: [], issues: collectedIssues };
   seen.add(seenKey);
 
   report(onProgress, { phase: 'resolve', title: 'Поиск версии для 1.21.1 / NeoForge…', projectId, percent: 8 });
@@ -401,7 +560,37 @@ async function installModrinth(projectId, options = {}) {
 
   const filename = safeFilename(file.filename, `${projectId}.jar`);
   if (installedFilenames().has(filename) && !options.force && !versionId) {
-    return { installed: [], skipped: [filename], optional: [], conflicts: [] };
+    return { installed: [], skipped: [filename], optional: [], conflicts: [], issues: collectedIssues };
+  }
+
+  if (depth === 0 && !options.skipDependencyPreflight) {
+    report(onProgress, { phase: 'resolve', title: `Проверка зависимостей: ${projectTitle}`, percent: 10 });
+    let preflight;
+    try {
+      preflight = await resolveDependencyTree(
+        { projectId, versionId: version.id || versionId || '' },
+        { adapter: dependencyAdapter(), installed: installedRecords() }
+      );
+    } catch (err) {
+      logger.warn('Не удалось проверить зависимости мода:', projectTitle, err.message);
+    }
+    const issues = (preflight?.issues || []).filter(
+      (issue) => !(String(issue.projectId) === String(projectId) && !issue.dependencyOf)
+    );
+    if (issues.length) {
+      for (const issue of issues) logDependencyIssue(issue, projectTitle);
+      if (!allowConflicts) throw dependencyConflictError(issues);
+      collectedIssues.push(...issues);
+      if (backupMods) {
+        try {
+          const backupPath = require('./modpack').backupMods(instanceName());
+          createdBackup = true;
+          logger.info('Перед рискованной установкой создан бэкап mods:', backupPath || '(нет папки mods)');
+        } catch (err) {
+          logger.warn('Не удалось создать бэкап mods:', err.message);
+        }
+      }
+    }
   }
 
   const conflicts = checkConflicts({
@@ -413,10 +602,19 @@ async function installModrinth(projectId, options = {}) {
   });
   if (conflicts.length && !allowConflicts) throw conflictError(conflicts);
 
+  if (allowConflicts && backupMods && !createdBackup && depth === 0) {
+    try {
+      const backupPath = require('./modpack').backupMods(instanceName());
+      logger.info('Перед рискованной установкой создан бэкап mods:', backupPath || '(нет папки mods)');
+    } catch (err) {
+      logger.warn('Не удалось создать бэкап mods:', err.message);
+    }
+  }
+
   const dest = path.join(modsDir(), filename);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   report(onProgress, { phase: 'download', title: `Скачивание: ${projectTitle}`, filename, percent: 12 });
-  await download(file.url, dest, {
+  await downloadPreservingExisting(file.url, dest, {
     sha1: file.hashes && file.hashes.sha1,
     size: file.size || undefined,
     force: Boolean(options.force),
@@ -456,6 +654,19 @@ async function installModrinth(projectId, options = {}) {
       optional.push({ projectId: dep.projectId, source: 'modrinth', reason: `Необязательная зависимость для ${details.project.title}` });
       continue;
     }
+    if (dep.type === 'incompatible') {
+      const issue = {
+        code: 'DEPENDENCY_INCOMPATIBLE',
+        projectId: dep.projectId,
+        dependencyOf: projectTitle,
+        dependencyType: 'incompatible',
+        reason: `${projectTitle} несовместим с ${dep.projectId}`,
+        detail: ''
+      };
+      logDependencyIssue(issue, projectTitle);
+      collectedIssues.push(issue);
+      continue;
+    }
     if (dep.type !== 'required' || !dep.projectId) continue;
     try {
       const res = await installModrinth(dep.projectId, {
@@ -463,18 +674,35 @@ async function installModrinth(projectId, options = {}) {
         installed,
         seen,
         parentTitle: details.project.title,
-        allowConflicts,
-        onProgress
+        allowConflicts: false,
+        onProgress,
+        issues: collectedIssues
       });
       installedList.push(...res.installed);
       skippedList.push(...res.skipped);
       optional.push(...(res.optional || []));
     } catch (err) {
       logger.warn('Не удалось установить зависимость', dep.projectId, err.message);
-      if (err.code === 'CONFLICT') optional.push({ projectId: dep.projectId, source: 'modrinth', reason: err.message });
+      const issue = {
+        code: err.code === 'CONFLICT' || err.code === 'DEPENDENCY_CONFLICT' ? 'DEPENDENCY_CONFLICT' : 'DEPENDENCY_ERROR',
+        projectId: dep.projectId,
+        dependencyOf: projectTitle,
+        dependencyType: 'required',
+        versionId: dep.versionId || '',
+        reason: err.message,
+        detail: err.stack || ''
+      };
+      logDependencyIssue(issue, projectTitle);
+      collectedIssues.push(issue);
+      if (err.code === 'CONFLICT' || err.code === 'DEPENDENCY_CONFLICT') {
+        optional.push({ projectId: dep.projectId, source: 'modrinth', reason: err.message });
+      }
     }
   }
-  return { installed: installedList, skipped: skippedList, optional, conflicts };
+
+  const warnings = depth === 0 ? scanInstalledCompatibility().warnings : [];
+  for (const warning of warnings) logger.warn('Предупреждение совместимости модов:', warning.reason);
+  return { installed: installedList, skipped: skippedList, optional, conflicts, issues: collectedIssues, warnings };
 }
 
 async function installCurseforge(modId, options = {}) {
@@ -528,7 +756,7 @@ async function installCurseforge(modId, options = {}) {
   const dest = path.join(modsDir(), filename);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   report(onProgress, { phase: 'download', title: `Скачивание: ${projectTitle}`, filename, percent: 12 });
-  await download(file.downloadUrl, dest, {
+  await downloadPreservingExisting(file.downloadUrl, dest, {
     sha1: file.hashes && file.hashes.sha1,
     size: file.fileSize || undefined,
     force: Boolean(options.force),
@@ -589,12 +817,12 @@ async function installCurseforge(modId, options = {}) {
   return { installed: installedList, skipped: skippedList, optional, conflicts };
 }
 
-async function installMod({ projectId, source = 'modrinth', versionId = null, allowConflicts = false, force = false } = {}, { onProgress = null } = {}) {
+async function installMod({ projectId, source = 'modrinth', versionId = null, allowConflicts = false, backupMods = false, force = false } = {}, { onProgress = null } = {}) {
   if (!projectId) throw new Error('Не указан мод для установки.');
   if (source === 'curseforge') {
-    return installCurseforge(projectId, { versionId, allowConflicts, force, onProgress });
+    return installCurseforge(projectId, { versionId, allowConflicts, backupMods, force, onProgress });
   }
-  return installModrinth(projectId, { versionId, allowConflicts, force, onProgress });
+  return installModrinth(projectId, { versionId, allowConflicts, backupMods, force, onProgress });
 }
 
 function removeMod(filename) {
@@ -604,6 +832,35 @@ function removeMod(filename) {
   const { removeModRecord } = require('./modpack');
   removeModRecord(instanceName(), safe);
   return { removed: safe };
+}
+
+function disableMod(filename) {
+  const safe = path.basename(String(filename || ''));
+  if (!safe) throw new Error('Не указан мод для отключения.');
+  const source = path.join(modsDir(), safe);
+  if (!fs.existsSync(source)) throw new Error(`Мод не найден: ${safe}`);
+  if (/\.disabled$/i.test(safe)) return { disabled: safe, alreadyDisabled: true };
+  const target = `${source}.disabled`;
+  if (fs.existsSync(target)) fs.rmSync(target, { force: true });
+  fs.renameSync(source, target);
+  const { patchModRecord } = require('./modpack');
+  patchModRecord(instanceName(), safe, { enabled: false, filename: path.basename(target) });
+  logger.info('Мод отключён:', safe, '→', path.basename(target));
+  return { disabled: path.basename(target), filename: safe };
+}
+
+function enableMod(filename) {
+  const safe = path.basename(String(filename || ''));
+  if (!/\.disabled$/i.test(safe)) throw new Error('Мод уже включён или не был отключён.');
+  const source = path.join(modsDir(), safe);
+  if (!fs.existsSync(source)) throw new Error(`Отключённый мод не найден: ${safe}`);
+  const target = path.join(modsDir(), safe.replace(/\.disabled$/i, ''));
+  if (fs.existsSync(target)) throw new Error(`Файл уже существует: ${path.basename(target)}`);
+  fs.renameSync(source, target);
+  const { patchModRecord } = require('./modpack');
+  patchModRecord(instanceName(), safe, { enabled: true, filename: path.basename(target) });
+  logger.info('Мод включён:', safe, '→', path.basename(target));
+  return { enabled: path.basename(target) };
 }
 
 async function latestForRecord(record) {
@@ -790,6 +1047,9 @@ module.exports = {
   installMod,
   installBoostPack,
   removeMod,
+  disableMod,
+  enableMod,
+  scanInstalledCompatibility,
   checkUpdates,
   updateMod,
   updateAll,

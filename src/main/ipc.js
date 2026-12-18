@@ -137,7 +137,8 @@ function registerIpc() {
         error: err.code || 'ERROR',
         message: err.message,
         url: err.url,
-        conflicts: err.conflicts || []
+        conflicts: err.conflicts || [],
+        issues: err.issues || []
       };
     }
   });
@@ -169,6 +170,9 @@ function registerIpc() {
     }
   });
   ipcMain.handle('mods:remove', (_e, filename) => modsapi.removeMod(filename));
+  ipcMain.handle('mods:disable', (_e, filename) => modsapi.disableMod(filename));
+  ipcMain.handle('mods:enable', (_e, filename) => modsapi.enableMod(filename));
+  ipcMain.handle('mods:preflight', (_e, instanceName) => modsapi.scanInstalledCompatibility(instanceName));
   ipcMain.handle('mods:list', (_e, instanceName) => modpack.listInstalledMods(instanceName));
   ipcMain.handle('mods:updates', () => modsapi.checkUpdates());
   ipcMain.handle('mods:recommended', () => modsapi.recommendedMods());
@@ -240,6 +244,7 @@ function registerIpc() {
       game: modpack.resolveGameDir(settings.instance || 'CreateWelt'),
       data: paths.data,
       logs: paths.logs,
+      errorLog: paths.errorLog,
       anticheat: paths.anticheat,
       mods: path.join(modpack.resolveGameDir(settings.instance || 'CreateWelt'), 'mods')
     };
@@ -313,7 +318,7 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('play:start', async () => {
+  ipcMain.handle('play:start', async (_e, opts = {}) => {
     if (playing) return { ok: false, error: 'ALREADY_RUNNING', message: 'Игра уже запускается.' };
     playing = true;
     try {
@@ -321,6 +326,22 @@ function registerIpc() {
       const account = auth.getActiveAccount();
       if (!account) throw new Error('Сначала войдите в аккаунт.');
       if (!settings.installed) throw new Error('Сначала завершите установку.');
+
+      if (!opts?.bypassModWarnings) {
+        const modScan = modsapi.scanInstalledCompatibility();
+        if (!modScan.ok) {
+          const warnings = modScan.warnings || [];
+          for (const warning of warnings) logger.warn('Проверка модов перед запуском:', warning.reason);
+          const err = new Error(
+            'Проверка модов перед запуском нашла проблемы:\n' + warnings.map((w) => w.reason).join('\n')
+          );
+          err.code = 'MOD_WARNINGS';
+          err.warnings = warnings;
+          throw err;
+        }
+      } else {
+        logger.info('Запуск с обходом предупреждений модов (по выбору пользователя)');
+      }
 
       send('play:progress', { phase: 'update', title: 'Проверка обновлений…' });
       const updateState = await updater.checkForUpdates({ force: true, attempts: 1, timeoutMs: 8000 }).catch((err) => {
@@ -400,7 +421,7 @@ function registerIpc() {
       const code = err.code || 'ERROR';
       logger.error('Запуск заблокирован/не удался:', code, err);
       send('play:progress', { phase: 'error', title: 'Запуск остановлен', detail: err.message, error: true });
-      return { ok: false, error: code, message: err.message };
+      return { ok: false, error: code, message: err.message, warnings: err.warnings || [] };
     }
   });
 }

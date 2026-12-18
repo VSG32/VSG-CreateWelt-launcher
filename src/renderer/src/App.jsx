@@ -30,6 +30,7 @@ export default function App() {
   const [install, setInstall] = useState({ active: false, progress: INITIAL_PROGRESS, error: null });
   const [playState, setPlayState] = useState({ active: false, title: '', error: '', running: false });
   const [playReport, setPlayReport] = useState(null);
+  const [modWarnings, setModWarnings] = useState(null);
   const [updateState, setUpdateState] = useState(null);
   const [updateProgress, setUpdateProgress] = useState(null);
   const [updating, setUpdating] = useState(false);
@@ -132,11 +133,16 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onPlay = useCallback(async () => {
+  const launchPlay = useCallback(async (bypassModWarnings = false) => {
     setPlayState({ active: true, title: 'Проверка античита…', error: '', running: false });
     try {
-      const res = await vsg.play();
+      const res = await vsg.play(bypassModWarnings);
       if (!res?.ok) {
+        if (res?.error === 'MOD_WARNINGS' && res.warnings?.length) {
+          setModWarnings(res.warnings);
+          setPlayState({ active: false, title: '', error: '', running: false });
+          return;
+        }
         setPlayState((s) => ({ ...s, active: false, error: res?.message || 'Не удалось запустить игру' }));
         pushToast(res?.message || t('play.blocked'), 'error');
         refresh();
@@ -153,6 +159,23 @@ export default function App() {
       pushToast(err?.message || String(err), 'error');
     }
   }, [pushToast, refresh]);
+
+  const onPlay = useCallback(() => launchPlay(false), [launchPlay]);
+
+  const disableConflictAndPlay = useCallback(async () => {
+    const target = (modWarnings || []).find((w) => w.disable);
+    try {
+      if (target?.disable) {
+        await vsg.mods.disable(target.disable);
+        pushToast(`Мод отключён: ${target.disableName || target.disable}`, 'info');
+      }
+      setModWarnings(null);
+      await refresh();
+      await launchPlay(true);
+    } catch (err) {
+      pushToast(err?.message || 'Не удалось отключить мод', 'error');
+    }
+  }, [modWarnings, launchPlay, refresh, pushToast]);
 
   const installUpdate = useCallback(async () => {
     setUpdating(true);
@@ -330,6 +353,37 @@ export default function App() {
           <div className="flex gap-2 justify-end">
             <button type="button" className="btn btn-ghost" onClick={skipBoost}>{t('home.firstBoostNo')}</button>
             <button type="button" className="btn btn-primary" onClick={approveBoost}>{t('home.firstBoostYes')}</button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {modWarnings ? (
+        <Modal
+          title="Проверка модов перед запуском"
+          subtitle="Найдены проблемы совместимости. Запуск не заблокирован — выберите действие."
+          icon={<AlertTriangle size={22} className="text-amber-300" />}
+          onClose={() => setModWarnings(null)}
+          maxWidth={620}
+        >
+          <div className="space-y-2">
+            {modWarnings.map((w, i) => (
+              <div key={`${w.code}-${w.filename}-${i}`} className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100">
+                <div className="font-semibold">{w.mod || w.filename}</div>
+                <div className="mt-0.5">{w.reason}</div>
+                {w.advice ? <div className="mt-1 text-[10px] text-amber-100/70">{w.advice}</div> : null}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2 justify-end mt-4">
+            <button type="button" className="btn btn-ghost" onClick={() => setModWarnings(null)}>Отмена</button>
+            {(modWarnings || []).some((w) => w.disable) ? (
+              <button type="button" className="btn btn-danger" onClick={disableConflictAndPlay}>
+                <Trash2 size={14} /> Отключить конфликтующий мод
+              </button>
+            ) : null}
+            <button type="button" className="btn btn-primary" onClick={() => { setModWarnings(null); launchPlay(true); }}>
+              <ShieldCheck size={14} /> Запустить всё равно
+            </button>
           </div>
         </Modal>
       ) : null}

@@ -404,6 +404,30 @@ function removeModRecord(instanceName, filename) {
   fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8');
 }
 
+function patchModRecord(instanceName, filename, patch = {}) {
+  const gd = resolveGameDir(instanceName);
+  const file = path.join(gd, 'modlist.json');
+  const list = readJsonSafe(file, { mods: [] });
+  const record = (list.mods || []).find((m) => m.filename === filename);
+  if (record) {
+    Object.assign(record, patch);
+    fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8');
+  }
+  return record || null;
+}
+
+function backupMods(instanceName = null) {
+  const gd = resolveGameDir(instanceName);
+  const mods = path.join(gd, 'mods');
+  if (!fs.existsSync(mods)) return null;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const target = path.join(gd, 'backup', stamp, 'mods');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.cpSync(mods, target, { recursive: true });
+  logger.info('Создан бэкап mods:', target);
+  return target;
+}
+
 module.exports = {
   bundledModpackDir,
   resolveGameDir,
@@ -422,6 +446,8 @@ module.exports = {
   listInstalledMods,
   recordMod,
   removeModRecord,
+  patchModRecord,
+  backupMods,
   readMarker,
   ensureBaseFiles
 };

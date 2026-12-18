@@ -44,7 +44,8 @@ contextBridge.exposeInMainWorld('vsg', {
     reinstallModpack: () => ipcRenderer.invoke('install:reinstallModpack')
   },
 
-  play: () => ipcRenderer.invoke('play:start'),
+  play: (bypassModWarnings = false) =>
+    ipcRenderer.invoke('play:start', { bypassModWarnings: Boolean(bypassModWarnings) }),
 
   mods: {
     search: (params) => ipcRenderer.invoke('mods:search', params),
@@ -54,6 +55,9 @@ contextBridge.exposeInMainWorld('vsg', {
     updateAll: () => ipcRenderer.invoke('mods:updateAll'),
     validateKey: (key) => ipcRenderer.invoke('mods:validateKey', key),
     remove: (filename) => ipcRenderer.invoke('mods:remove', filename),
+    disable: (filename) => ipcRenderer.invoke('mods:disable', filename),
+    enable: (filename) => ipcRenderer.invoke('mods:enable', filename),
+    preflight: (instance) => ipcRenderer.invoke('mods:preflight', instance),
     list: (instance) => ipcRenderer.invoke('mods:list', instance),
     updates: () => ipcRenderer.invoke('mods:updates'),
     recommended: () => ipcRenderer.invoke('mods:recommended')

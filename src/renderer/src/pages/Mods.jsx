@@ -103,6 +103,8 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
   const [selected, setSelected] = useState(null);
   const [pickedVersion, setPickedVersion] = useState('');
   const [conflict, setConflict] = useState(null);
+  const [conflictModsOpen, setConflictModsOpen] = useState(false);
+  const [dependencyReport, setDependencyReport] = useState(null);
   const [optionalOffer, setOptionalOffer] = useState(null);
   const [optionalBusy, setOptionalBusy] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -258,10 +260,10 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
     setInstalling((s) => ({ ...s, [key]: true }));
     setProgress({ phase: 'resolve', title: `Подготовка: ${mod.title}`, percent: 4 });
     try {
-      const res = await vsg.mods.install({ projectId: mod.id, source: mod.source, versionId, allowConflicts });
+      const res = await vsg.mods.install({ projectId: mod.id, source: mod.source, versionId, allowConflicts, backupMods: allowConflicts });
       if (!res?.ok) {
-        if (res?.error === 'CONFLICT') {
-          setConflict({ mod, versionId, conflicts: res.conflicts || [], message: res.message });
+        if (res?.error === 'CONFLICT' || res?.error === 'DEPENDENCY_CONFLICT') {
+          setConflict({ mod, versionId, conflicts: res.conflicts || [], issues: res.issues || [], message: res.message });
           return;
         }
         if (res?.error === 'MANUAL_DOWNLOAD' && res.url) {
@@ -279,6 +281,12 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
         'success'
       );
       setConflict(null);
+      setConflictModsOpen(false);
+      if (res.warnings?.length) {
+        setDependencyReport({ title: 'Предупреждения после установки', subtitle: 'Мод установлен, но запуск может быть нестабилен.', items: res.warnings });
+      } else if (res.issues?.length) {
+        setDependencyReport({ title: 'Зависимости установлены с ошибками', subtitle: 'Проверьте журнал ошибок.', items: res.issues });
+      }
       if (res.optional?.length) setOptionalOffer({ items: res.optional, mod });
       await Promise.all([loadInstalled(), loadUpdates()]);
       onRefresh?.();
@@ -344,8 +352,18 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
     }
   }
 
-  async function removeMod(filename) {
-    setBusy(true);
+  async function enableInstalledMod(filename) {
+    try {
+      await vsg.mods.enable(filename);
+      pushToast?.(`Мод включён: ${filename.replace(/\.disabled$/i, '')}`, 'success');
+      await Promise.all([loadInstalled(), loadUpdates()]);
+      onRefresh?.();
+    } catch (err) {
+      pushToast?.(err?.message || 'Не удалось включить мод', 'error');
+    }
+  }
+
+  async function removeMod(filename) {    setBusy(true);
     try {
       await vsg.mods.remove(filename);
       pushToast?.(`Удалён: ${filename}`, 'success');
@@ -756,6 +774,9 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
                     <div className="mod-meta">
                       {m.source ? <SourceBadge source={m.source} small /> : <span className="cat-tag">bundled</span>}
                       <span className="cat-tag">{m.versionName || m.versionId || '—'}</span>
+                      {m.enabled === false || /\.disabled$/i.test(String(m.filename || '')) ? (
+                        <span className="cat-tag warn">отключён</span>
+                      ) : null}
                       {update ? <span className="cat-tag warn">доступно обновление</span> : null}
                     </div>
                   </div>
@@ -765,6 +786,11 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
                       {isUpdating ? <Loader2 size={12} className="animate-spin" /> : <ArrowUpCircle size={12} className="text-amber-300" />} Обновить
                     </button>
                   ) : <span className="mod-row-act cat-tag ok"><Check size={11} /> актуален</span>}
+                  {/\.disabled$/i.test(String(m.filename || '')) ? (
+                    <button type="button" className="btn btn-ghost btn-sm mod-row-act" onClick={() => enableInstalledMod(m.filename)}>
+                      <CheckCircle2 size={12} className="text-emerald-300" /> Включить
+                    </button>
+                  ) : null}
                   <button type="button" className="win-btn !w-8 !h-8" onClick={() => setConfirmRemove(m)} title={t('common.remove')}>
                     <Trash2 size={13} className="text-rose-300" />
                   </button>
@@ -923,10 +949,10 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
 
       {conflict ? (
         <Modal
-          title="Конфликт модов"
-          subtitle="Установка может сломать запуск игры. Проверьте список перед продолжением."
-          onClose={() => setConflict(null)}
-          maxWidth={560}
+          title="Конфликт зависимостей"
+          subtitle="Установка может сломать запуск игры. По умолчанию установка отменяется."
+          onClose={() => { setConflict(null); setConflictModsOpen(false); }}
+          maxWidth={620}
           icon={<AlertTriangle size={22} className="text-rose-300" />}
         >
           <div className="space-y-2">
@@ -934,15 +960,66 @@ export default function Mods({ state, onRefresh, pushToast, onGoSettings }) {
               <div key={`${c.with}-${i}`} className="rounded-xl border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-[11px] text-rose-100">
                 <div className="font-semibold">С «{c.with}»</div>
                 <div className="mt-0.5 text-rose-100/80">{c.reason}</div>
+                {c.advice ? <div className="mt-1 text-[10px] text-rose-100/60">{c.advice}</div> : null}
               </div>
             ))}
+            {conflictModsOpen ? (
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                <div className="text-[10px] uppercase tracking-wider text-cw-muted mb-1">Конфликтующие файлы</div>
+                {(conflict.conflicts || []).filter((c) => c.filename).length ? (
+                  (conflict.conflicts || []).filter((c) => c.filename).map((c) => (
+                    <div key={`${c.filename}-${c.with}`} className="font-mono text-[10px] text-rose-200 py-0.5">
+                      {c.filename} — {c.with}
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-[10px] text-cw-muted">Файлы не указаны, смотрите журнал ошибок.</div>
+                )}
+                {(conflict.issues || []).filter((i) => i.code === 'DEPENDENCY_NOT_FOUND' || i.code === 'DEPENDENCY_NO_VERSION').map((i) => (
+                  <div key={`${i.projectId}-${i.code}`} className="text-[10px] text-amber-200 py-0.5">{i.reason}</div>
+                ))}
+              </div>
+            ) : null}
             <div className="text-[10px] text-cw-muted">{conflict.message}</div>
           </div>
-          <div className="flex gap-2 justify-end mt-4">
-            <button type="button" className="btn btn-ghost" onClick={() => setConflict(null)}><X size={14} /> Отмена</button>
-            <button type="button" className="btn btn-danger" onClick={() => doInstall(conflict.mod, conflict.versionId, true)}>
-              <AlertTriangle size={14} /> Установить всё равно
+          <div className="flex flex-wrap gap-2 justify-end mt-4">
+            <button type="button" className="btn btn-ghost" onClick={() => vsg.shell.open('errorLog')}>
+              <Info size={14} /> Подробнее
             </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setConflictModsOpen((v) => !v)}>
+              <Layers size={14} /> Показать конфликтующие моды
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => { setConflict(null); setConflictModsOpen(false); }}>
+              <X size={14} /> Отменить установку
+            </button>
+            <button type="button" className="btn btn-danger" onClick={() => doInstall(conflict.mod, conflict.versionId, true)}>
+              <AlertTriangle size={14} /> Установить всё равно (на свой риск)
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {dependencyReport ? (
+        <Modal
+          title={dependencyReport.title}
+          subtitle={dependencyReport.subtitle}
+          onClose={() => setDependencyReport(null)}
+          maxWidth={600}
+          icon={<Info size={22} className="text-cyan-300" />}
+        >
+          <div className="space-y-1.5">
+            {(dependencyReport.items || []).map((item, i) => (
+              <div key={`${item.code || item.projectId || item.code}-${i}`} className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
+                <div className="text-[11px] font-semibold text-white">{item.mod || item.title || item.projectId || item.dependency}</div>
+                <div className="text-[10px] text-cw-muted">{item.reason || item.message}</div>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2 justify-end mt-4">
+            <button type="button" className="btn btn-ghost" onClick={() => vsg.shell.open('errorLog')}>
+              <Info size={14} /> Подробнее
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => setDependencyReport(null)}>Закрыть</button>
           </div>
         </Modal>
       ) : null}

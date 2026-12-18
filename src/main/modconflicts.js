@@ -1,17 +1,22 @@
 'use strict';
 
+const { detectKnownConflicts } = require('./moddeps');
+
 const CONFLICT_RULES = [
   {
+    id: 'sodium-veil',
     a: ['sodium', 'embeddium', 'sodiumextras', 'embeddiumplus'],
     b: ['sable', 'veil', 'aeronautics'],
     reason: 'Sodium/Embeddium несовместим с Sable/Veil из сборки CreateWelt: игра падает на загрузке модов.'
   },
   {
+    id: 'optifine-sodium',
     a: ['optifine'],
     b: ['sodium', 'embeddium'],
     reason: 'OptiFine конфликтует с Sodium/Embeddium. Используйте что-то одно.'
   },
   {
+    id: 'optifine-veil',
     a: ['optifine'],
     b: ['sable', 'veil'],
     reason: 'OptiFine несовместим с Sable/Veil и современным рендером NeoForge.'
@@ -42,7 +47,16 @@ function detectConflicts(target, installed = []) {
   const out = [];
   const seen = new Set();
 
+  for (const conflict of detectKnownConflicts(target || {}, installed)) {
+    const key = `${conflict.with}:${conflict.reason}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(conflict);
+  }
+  const hasSpecificVeil = out.some((c) => c.specific);
+
   for (const rule of CONFLICT_RULES) {
+    if (rule.id === 'sodium-veil' && hasSpecificVeil) continue;
     const targetOnA = anyToken(targetText, rule.a);
     const targetOnB = anyToken(targetText, rule.b);
     if (!targetOnA && !targetOnB) continue;
@@ -62,7 +76,7 @@ function detectConflicts(target, installed = []) {
       const key = `${withName}:${rule.reason}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ with: withName, reason: rule.reason });
+      out.push({ with: withName, filename: item.filename || '', reason: rule.reason, rule: rule.id });
     }
   }
   return out;

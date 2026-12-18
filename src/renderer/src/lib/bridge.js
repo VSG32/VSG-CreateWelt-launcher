@@ -54,6 +54,9 @@ function makeStub() {
       updateAll: async () => ({ ok: false, message: 'Доступно только в приложении' }),
       validateKey: async () => ({ ok: false, message: 'Доступно только в приложении' }),
       remove: async () => ({}),
+      disable: async () => ({}),
+      enable: async () => ({}),
+      preflight: async () => ({ ok: true, warnings: [] }),
       list: async () => ({ mods: [] }),
       updates: async () => ({ updates: [] }),
       recommended: async () => []
