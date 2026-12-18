@@ -26,9 +26,15 @@ contextBridge.exposeInMainWorld('vsg', {
     list: () => ipcRenderer.invoke('auth:list'),
     register: (nick, password) => ipcRenderer.invoke('auth:register', { nick, password }),
     login: (nick, password) => ipcRenderer.invoke('auth:login', { nick, password }),
+    changePassword: (nick, currentPassword, nextPassword) =>
+      ipcRenderer.invoke('auth:changePassword', { nick, currentPassword, nextPassword }),
     switch: (nick) => ipcRenderer.invoke('auth:switch', nick),
     logout: () => ipcRenderer.invoke('auth:logout'),
     remove: (nick) => ipcRenderer.invoke('auth:remove', nick)
+  },
+
+  clipboard: {
+    write: (text) => ipcRenderer.invoke('clipboard:write', text)
   },
 
   install: {
@@ -41,7 +47,11 @@ contextBridge.exposeInMainWorld('vsg', {
 
   mods: {
     search: (params) => ipcRenderer.invoke('mods:search', params),
+    details: (params) => ipcRenderer.invoke('mods:details', params),
     install: (params) => ipcRenderer.invoke('mods:install', params),
+    update: (params) => ipcRenderer.invoke('mods:update', params),
+    updateAll: () => ipcRenderer.invoke('mods:updateAll'),
+    validateKey: (key) => ipcRenderer.invoke('mods:validateKey', key),
     remove: (filename) => ipcRenderer.invoke('mods:remove', filename),
     list: (instance) => ipcRenderer.invoke('mods:list', instance),
     updates: () => ipcRenderer.invoke('mods:updates'),

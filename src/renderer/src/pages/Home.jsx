@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Play, UserRound, MemoryStick, Wifi, WifiOff, ShieldCheck, ShieldAlert,
-  RotateCcw, FolderOpen, Loader2, ChevronRight, Server, Cpu, CircleHelp
+  RotateCcw, FolderOpen, Loader2, ChevronRight, Server, Cpu, CircleHelp,
+  Copy, Check, CalendarDays
 } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { vsg } from '../lib/bridge';
 import { formatBytes } from '../lib/format';
+import Avatar from '../components/Avatar';
 
 function StatPill({ icon: Icon, label, value, color = 'text-cyan-300' }) {
   return (
@@ -17,12 +19,31 @@ function StatPill({ icon: Icon, label, value, color = 'text-cyan-300' }) {
   );
 }
 
-export default function Home({ state, server, anticheat, playState, onPlay, onAccount, onRestoreAnticheat, onRefresh, pushToast, updateBlocked }) {
+export default function Home({ state, server, anticheat, playState, onPlay, onAccount, onRestoreAnticheat, onRefresh, pushToast, updateBlocked, onGoTab }) {
   const settings = state.settings;
   const account = state.accounts.accounts.find((a) => a.nick === state.accounts.active) || null;
   const [ram, setRam] = useState(settings.memory.ramMb);
   const [autoRam, setAutoRam] = useState(Boolean(settings.memory.auto));
+  const [copied, setCopied] = useState(false);
   const saveTimer = useRef(null);
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copyUuid() {
+    if (!account?.uuid) return;
+    try {
+      if (vsg.clipboard?.write) await vsg.clipboard.write(account.uuid);
+      else await navigator.clipboard.writeText(account.uuid);
+      setCopied(true);
+      pushToast?.('UUID скопирован', 'success');
+    } catch {
+      pushToast?.('Не удалось скопировать UUID', 'error');
+    }
+  }
 
   useEffect(() => {
     setRam(settings.memory.ramMb);
@@ -39,6 +60,31 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
   const effectiveRam = autoRam ? Math.min(12288, Math.floor((state.totalRamMb || 16384) * 0.6)) : ram;
   const launching = playState?.active;
   const running = playState?.running || state.gameRunning;
+  const onboarded = [Boolean(account), Boolean(settings.installed), Boolean(settings.boost?.askApplied), running].filter(Boolean).length;
+  const steps = [
+    {
+      label: account ? `Аккаунт: ${account.nick}` : 'Создайте offline-аккаунт',
+      done: Boolean(account),
+      action: onAccount
+    },
+    {
+      label: settings.installed ? 'Файлы игры установлены' : 'Дождитесь установки файлов',
+      done: Boolean(settings.installed),
+      action: () => onRefresh?.()
+    },
+    {
+      label: settings.boost?.askApplied ? `Буст: ${settings.boost?.preset || 'off'}` : 'Настройте буст',
+      done: Boolean(settings.boost?.askApplied),
+      action: () => onGoTab?.('boost')
+    },
+    {
+      label: running ? 'Игра запущена' : 'Нажмите «Играть»',
+      done: running,
+      action: () => {
+        if (account && settings.installed && !updateBlocked) onPlay?.();
+      }
+    }
+  ];
 
   return (
     <div className="space-y-5 fade-in">
@@ -69,16 +115,29 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
           <div className="rounded-2xl border border-white/5 bg-black/20 p-4 mb-4">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center text-black text-[18px] font-black">
-                  {account ? account.nick.slice(0, 2).toUpperCase() : <UserRound size={22} />}
-                </div>
-                {account ? <span className="absolute -bottom-1 -right-1 status-dot bg-emerald-400 text-emerald-400" /> : null}
+                {account ? (
+                  <Avatar nick={account.nick} size={56} online />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center text-black text-[18px] font-black">
+                    <UserRound size={22} />
+                  </div>
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 {account ? (
                   <>
-                    <div className="text-[15px] font-bold text-white truncate">{account.nick}</div>
-                    <div className="text-[10px] font-mono text-cw-muted truncate">{account.uuid}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="text-[15px] font-bold text-white truncate">{account.nick}</div>
+                      <span className="chip !text-[8px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">offline</span>
+                    </div>
+                    <button type="button" className="vsg-uuid !mt-1" onClick={copyUuid} title="Скопировать UUID">
+                      <span className="truncate">{account.uuid}</span>
+                      {copied ? <Check size={11} className="text-emerald-300 shrink-0" /> : <Copy size={11} className="shrink-0" />}
+                    </button>
+                    <div className="mt-1 flex items-center gap-3 text-[9px] text-cw-muted">
+                      <span className="flex items-center gap-1"><CalendarDays size={10} /> с {account.createdAt ? new Date(account.createdAt).toLocaleDateString('ru-RU') : '—'}</span>
+                      <span className="flex items-center gap-1"><Check size={10} /> активен</span>
+                    </div>
                   </>
                 ) : (
                   <>
@@ -88,7 +147,7 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
                 )}
               </div>
               <button type="button" className="btn btn-ghost btn-sm" onClick={onAccount}>
-                {account ? t('home.switch') : t('home.login')}
+                {account ? 'Управление' : t('home.login')}
               </button>
             </div>
           </div>
@@ -214,15 +273,24 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
           </div>
 
           <div className="glass p-5">
-            <div className="section-title !text-[15px] mb-3">{t('home.quickTitle')}</div>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="section-title !text-[15px]">{t('home.quickTitle')}</div>
+              <span className="ml-auto chip !text-[9px]">{onboarded} / 4</span>
+            </div>
             <ol className="space-y-2.5">
-              {[t('home.quick1'), t('home.quick2'), t('home.quick3')].map((step, i) => (
-                <li key={step} className="flex items-center gap-3 text-[11px] text-cw-muted">
-                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black ${i === 0 && !account ? 'bg-gradient-to-br from-cyan-400 to-violet-500 text-black' : 'bg-white/5 text-cw-muted border border-white/10'}`}>
-                    {i + 1}
-                  </span>
-                  {step}
-                  <ChevronRight size={13} className="ml-auto opacity-30" />
+              {steps.map((step, i) => (
+                <li key={step.label}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 text-left text-[11px] text-cw-muted rounded-lg px-1 py-0.5 hover:text-white transition-colors"
+                    onClick={step.action}
+                  >
+                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black ${step.done ? 'bg-emerald-400/15 text-emerald-300 border border-emerald-400/30' : i === onboarded ? 'bg-gradient-to-br from-cyan-400 to-violet-500 text-black' : 'bg-white/5 text-cw-muted border border-white/10'}`}>
+                      {step.done ? <Check size={13} /> : i + 1}
+                    </span>
+                    <span className={step.done ? 'text-cw-muted' : ''}>{step.label}</span>
+                    <ChevronRight size={13} className="ml-auto opacity-30" />
+                  </button>
                 </li>
               ))}
             </ol>

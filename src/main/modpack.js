@@ -3,12 +3,20 @@ const path = require('path');
 const extract = require('extract-zip');
 const { paths, resourcesDir } = require('./paths');
 const { getSettings } = require('./store');
-const { getJson, download, sha1File } = require('./http');
+const { getJson, download, hashFile } = require('./http');
 const { sha256File } = require('./crypto');
 const logger = require('./logger');
 
 const DEFAULT_MODPACK = 'modpack';
 const NAME_RE = /^[A-Za-z0-9_-]{1,32}$/;
+
+function isValidInstanceName(name) {
+  return typeof name === 'string' && NAME_RE.test(name);
+}
+
+function safeInstanceName(name) {
+  return isValidInstanceName(name) ? name : 'CreateWelt';
+}
 
 function bundledModpackDir() {
   return path.join(resourcesDir(), DEFAULT_MODPACK);
@@ -21,13 +29,13 @@ function defaultServerLine() {
 
 function resolveGameDir(instanceName = null) {
   const settings = getSettings();
-  const name = instanceName || settings.instance || 'CreateWelt';
+  const name = safeInstanceName(instanceName || settings.instance || 'CreateWelt');
   if (settings.paths.gameDir && name === 'CreateWelt') return settings.paths.gameDir;
   return path.join(paths.instances, name, 'game');
 }
 
 function gameDirForInstance(instanceName) {
-  return path.join(paths.instances, instanceName || 'CreateWelt', 'game');
+  return path.join(paths.instances, safeInstanceName(instanceName || 'CreateWelt'), 'game');
 }
 
 function modsDir(instanceName) {
@@ -96,6 +104,33 @@ function copyDirIfExists(src, dest, onProgress) {
   };
   walk(src, dest);
   return count;
+}
+
+function replaceDirFrom(src, dest) {
+  if (!fs.existsSync(src)) throw new Error(`Нет папки для замены: ${src}`);
+  const stamp = `${Date.now()}-${process.pid}`;
+  const staging = `${dest}.vsg-new-${stamp}`;
+  const backup = `${dest}.vsg-old-${stamp}`;
+  fs.rmSync(staging, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.cpSync(src, staging, { recursive: true });
+  let movedOld = false;
+  try {
+    if (fs.existsSync(dest)) {
+      fs.renameSync(dest, backup);
+      movedOld = true;
+    }
+    fs.renameSync(staging, dest);
+    if (movedOld) fs.rmSync(backup, { recursive: true, force: true });
+  } catch (err) {
+    try {
+      if (movedOld && !fs.existsSync(dest)) fs.renameSync(backup, dest);
+    } catch {
+      /* ignore restore failure */
+    }
+    fs.rmSync(staging, { recursive: true, force: true });
+    throw err;
+  }
 }
 
 function modpackMarkerPath(instanceName) {
@@ -214,22 +249,23 @@ async function ensureModpackFromRemote(instanceName = 'CreateWelt', { onProgress
       }
     }
 
-    fs.rmSync(modsTarget, { recursive: true, force: true });
-    fs.cpSync(path.join(tmp, 'mods'), modsTarget, { recursive: true });
+    const modsCount = manifest.files.filter((f) => String(f.path).startsWith('mods/')).length;
+    const tmpMods = path.join(tmp, 'mods');
+    if (modsCount > 0 && !fs.existsSync(tmpMods)) {
+      throw new Error('В modpack.zip нет папки mods, хотя modpack.json её описывает.');
+    }
+    if (fs.existsSync(tmpMods)) {
+      replaceDirFrom(tmpMods, modsTarget);
+    }
     for (const dir of ['config', 'defaultconfigs']) {
       const src = path.join(tmp, dir);
-      const dest = path.join(gd, dir);
-      if (fs.existsSync(src)) {
-        fs.rmSync(dest, { recursive: true, force: true });
-        fs.cpSync(src, dest, { recursive: true });
-      }
+      if (fs.existsSync(src)) replaceDirFrom(src, path.join(gd, dir));
     }
     for (const file of ['options.txt', 'modlist.json', 'modpack.json']) {
       const src = path.join(tmp, file);
       if (fs.existsSync(src)) fs.copyFileSync(src, path.join(gd, file));
     }
 
-    const modsCount = manifest.files.filter((f) => String(f.path).startsWith('mods/')).length;
     fs.writeFileSync(
       modpackMarkerPath(instanceName),
       JSON.stringify(
@@ -268,7 +304,7 @@ async function verifyModpack(instanceName = 'CreateWelt') {
     }
     if (mod.sha1) {
       try {
-        const actual = await sha1File(p);
+        const actual = await hashFile(p, 'sha1');
         if (actual !== mod.sha1) corrupted.push(mod.filename);
       } catch {
         corrupted.push(mod.filename);
@@ -302,7 +338,9 @@ function listInstances() {
 }
 
 function createInstance(name, cloneFrom = '') {
-  if (!NAME_RE.test(name)) throw new Error('Название сборки: 1–32 символа, латиница, цифры, _ и -.');
+  if (!isValidInstanceName(name)) throw new Error('Название сборки: 1–32 символа, латиница, цифры, _ и -.');
+  if (cloneFrom && !isValidInstanceName(cloneFrom)) throw new Error('Некорректное название сборки-источника.');
+  if (cloneFrom && cloneFrom === name) throw new Error('Нельзя клонировать сборку в саму себя.');
   const target = path.join(paths.instances, name);
   if (fs.existsSync(target)) throw new Error('Сборка с таким названием уже существует.');
   const gd = path.join(target, 'game');
@@ -323,6 +361,7 @@ function createInstance(name, cloneFrom = '') {
 }
 
 function deleteInstance(name) {
+  if (!isValidInstanceName(name)) throw new Error('Некорректное название сборки.');
   if (name === 'CreateWelt') throw new Error('Основную сборку CreateWelt удалить нельзя.');
   const dir = path.join(paths.instances, name);
   if (!fs.existsSync(dir)) throw new Error('Сборка не найдена.');
@@ -371,6 +410,8 @@ module.exports = {
   gameDirForInstance,
   modsDir,
   modlistPath,
+  isValidInstanceName,
+  safeInstanceName,
   ensureModpack,
   ensureModpackFromRemote,
   verifyModpack,

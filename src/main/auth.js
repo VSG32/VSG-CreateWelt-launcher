@@ -19,7 +19,8 @@ function publicAccount(a) {
     nick: a.nick,
     uuid: offlineUuid(a.nick),
     createdAt: a.createdAt || null,
-    lastLoginAt: a.lastLoginAt || null
+    lastLoginAt: a.lastLoginAt || null,
+    passwordChangedAt: a.passwordChangedAt || null
   };
 }
 
@@ -64,6 +65,24 @@ async function login(nick, password) {
   db.session = { nick: account.nick, createdAt: Date.now() };
   saveDb(db);
   return { account: publicAccount(account), active: account.nick };
+}
+
+async function changePassword(nick, currentPassword, nextPassword) {
+  validateNick(nick);
+  if (typeof nextPassword !== 'string' || nextPassword.length < 4) {
+    throw new Error('Новый пароль должен быть не короче 4 символов.');
+  }
+  const db = loadDb();
+  const account = db.accounts.find((a) => a.nick.toLowerCase() === String(nick).toLowerCase());
+  if (!account) throw new Error('Аккаунт не найден.');
+  const bcrypt = require('bcryptjs');
+  const ok = await bcrypt.compare(String(currentPassword || ''), account.passwordHash || '');
+  if (!ok) throw new Error('Неверный текущий пароль.');
+  account.passwordHash = await bcrypt.hash(nextPassword, 10);
+  account.passwordChangedAt = new Date().toISOString();
+  saveDb(db);
+  logger.info('Пароль offline-аккаунта изменён', account.nick);
+  return { account: publicAccount(account), active: db.active || '' };
 }
 
 function switchAccount(nick) {
@@ -121,6 +140,7 @@ module.exports = {
   listAccounts,
   register,
   login,
+  changePassword,
   switchAccount,
   logout,
   removeAccount,

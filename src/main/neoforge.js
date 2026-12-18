@@ -89,12 +89,29 @@ function runInstaller(javaExe, installerJar, installRoot, { onProgress } = {}) {
       windowsHide: true
     });
     let output = '';
-    let timer = null;
+    let settled = false;
+    let progressTimer = null;
+    let timeoutTimer = null;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      if (progressTimer) clearInterval(progressTimer);
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      fn(value);
+    };
     const bump = () => {
       if (onProgress) onProgress({ phase: 'neoforge-install' });
     };
     bump();
-    timer = setInterval(bump, 2000);
+    progressTimer = setInterval(bump, 2000);
+    timeoutTimer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {
+        /* ignore */
+      }
+      finish(reject, new Error('Установщик NeoForge не завершился за 20 минут и был остановлен.'));
+    }, 20 * 60 * 1000);
     child.stdout.on('data', (d) => {
       const text = d.toString();
       output += text;
@@ -114,17 +131,12 @@ function runInstaller(javaExe, installerJar, installRoot, { onProgress } = {}) {
       }
     });
     child.on('error', (err) => {
-      if (timer) clearInterval(timer);
-      reject(err);
+      finish(reject, err);
     });
     child.on('close', (code) => {
-      if (timer) clearInterval(timer);
-      if (code === 0) resolve(output);
-      else reject(new Error(`Установщик NeoForge завершился с кодом ${code}. ${output.slice(-1500)}`));
+      if (code === 0) finish(resolve, output);
+      else finish(reject, new Error(`Установщик NeoForge завершился с кодом ${code}. ${output.slice(-1500)}`));
     });
-    setTimeout(() => {
-      // Guard against a hung installer; the launcher allows up to 20 minutes.
-    }, 20 * 60 * 1000);
   });
 }
 

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { ipcMain, app, dialog, shell, BrowserWindow } = require('electron');
+const { ipcMain, app, dialog, shell, BrowserWindow, clipboard } = require('electron');
 const { paths, ensureAllDirs, totalRamMb } = require('./paths');
 const { getSettings, patchSettings, readRawSettings } = require('./store');
 const { requiredSecurityValid } = require('./defaults');
@@ -61,6 +61,9 @@ function registerIpc() {
   ipcMain.handle('settings:save', (_e, patch) => {
     const before = getSettings();
     if (patch.server) serverping.resetCache();
+    if (patch.mods && Object.prototype.hasOwnProperty.call(patch.mods, 'curseforgeApiKey')) {
+      modsapi.clearCache();
+    }
     const saved = patchSettings(patch);
     if (patch.server && (before.server.host !== saved.server.host || before.server.port !== saved.server.port)) {
       serverping.resetCache();
@@ -71,9 +74,17 @@ function registerIpc() {
     return saved;
   });
 
+  ipcMain.handle('clipboard:write', (_e, text) => {
+    clipboard.writeText(String(text == null ? '' : text));
+    return true;
+  });
+
   ipcMain.handle('auth:list', () => auth.listAccounts());
   ipcMain.handle('auth:register', async (_e, { nick, password }) => auth.register(nick, password));
   ipcMain.handle('auth:login', async (_e, { nick, password }) => auth.login(nick, password));
+  ipcMain.handle('auth:changePassword', async (_e, { nick, currentPassword, nextPassword }) =>
+    auth.changePassword(nick, currentPassword, nextPassword)
+  );
   ipcMain.handle('auth:switch', (_e, nick) => auth.switchAccount(nick));
   ipcMain.handle('auth:logout', () => auth.logout());
   ipcMain.handle('auth:remove', (_e, nick) => auth.removeAccount(nick));
@@ -118,7 +129,35 @@ function registerIpc() {
       return { ok: true, ...res };
     } catch (err) {
       logger.error('Установка мода провалена:', err);
-      return { ok: false, error: err.code || 'ERROR', message: err.message, url: err.url };
+      return {
+        ok: false,
+        error: err.code || 'ERROR',
+        message: err.message,
+        url: err.url,
+        conflicts: err.conflicts || []
+      };
+    }
+  });
+  ipcMain.handle('mods:details', async (_e, params) => {
+    try {
+      return { ok: true, ...(await modsapi.getProjectDetails(params || {})) };
+    } catch (err) {
+      return { ok: false, error: err.code || 'ERROR', message: err.message };
+    }
+  });
+  ipcMain.handle('mods:validateKey', async (_e, key) => modsapi.validateCurseforgeKey(key));
+  ipcMain.handle('mods:update', async (_e, params) => {
+    try {
+      return { ok: true, ...(await modsapi.updateMod(params || {})) };
+    } catch (err) {
+      return { ok: false, error: err.code || 'ERROR', message: err.message };
+    }
+  });
+  ipcMain.handle('mods:updateAll', async () => {
+    try {
+      return { ok: true, ...(await modsapi.updateAll()) };
+    } catch (err) {
+      return { ok: false, error: err.code || 'ERROR', message: err.message };
     }
   });
   ipcMain.handle('mods:remove', (_e, filename) => modsapi.removeMod(filename));
@@ -130,6 +169,7 @@ function registerIpc() {
   ipcMain.handle('instances:create', (_e, { name, cloneFrom }) => modpack.createInstance(name, cloneFrom));
   ipcMain.handle('instances:delete', (_e, name) => modpack.deleteInstance(name));
   ipcMain.handle('instances:switch', (_e, name) => {
+    if (!modpack.isValidInstanceName(name)) throw new Error('Некорректное название сборки.');
     const saved = patchSettings({ instance: name });
     return saved;
   });

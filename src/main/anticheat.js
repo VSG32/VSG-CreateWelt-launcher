@@ -289,13 +289,17 @@ async function scanMods({ onProgress } = {}) {
   const settings = getSettings();
   const instanceName = settings.instance || 'CreateWelt';
   const { resolveGameDir } = require('./modpack');
-  const activeMods = path.join(resolveGameDir(instanceName), 'mods');
+  const activeGameDir = resolveGameDir(instanceName);
+  const activeMods = path.join(activeGameDir, 'mods');
   fs.mkdirSync(activeMods, { recursive: true });
   fs.mkdirSync(paths.instances, { recursive: true });
-  const scanRoot = paths.instances;
-  const nonce = randomNonce(16);
+
+  const roots = [{ kind: 'root', target: paths.instances }];
+  const rel = path.relative(paths.instances, activeGameDir);
+  const insideInstances = rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+  if (!insideInstances) roots.push({ kind: 'dir', target: activeMods });
+
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const reportPath = path.join(paths.anticheat, `report_${timestamp}.json`);
   const expected = await sha256File(paths.anticheatExe);
   const bl = readBlocklist();
   if (!bl) throw new AnticheatError('BLOCKLIST_MISSING', 'Blocklist античита отсутствует.');
@@ -303,41 +307,74 @@ async function scanMods({ onProgress } = {}) {
 
   const whitelist = loadWhitelist();
   if (whitelist.entries.length) {
-    fs.writeFileSync(paths.whitelist, JSON.stringify(whitelist, null, 2), 'utf8');
+    const rawWhitelist = readJson(paths.whitelist, { entries: [] });
+    fs.writeFileSync(
+      paths.whitelist,
+      JSON.stringify({ ...(rawWhitelist || {}), entries: whitelist.entries }, null, 2),
+      'utf8'
+    );
   }
 
-  const started = Date.now();
-  const args = [
-    '--nonce', nonce,
-    '--scan-root', scanRoot,
-    '--report', reportPath,
-    '--log', paths.lastRunLog,
-    '--expected-sha256', expected,
-    '--blocklist', paths.blocklist,
-    '--blocklist-sha256', bl.sha256,
-    '--whitelist', paths.whitelist
-  ];
   if (onProgress) onProgress({ phase: 'anticheat-scan' });
-  const res = await runExe(args, 180000);
-  if (res.code !== 0 || res.timedOut) {
-    logger.error('Anticheat scan провален', { code: res.code, timedOut: res.timedOut, stdout: res.stdout.slice(-800), stderr: res.stderr.slice(-800) });
-    throw new AnticheatError('SCAN_FAILED', 'Античит не смог завершить сканирование.');
+  const reports = [];
+  for (let index = 0; index < roots.length; index += 1) {
+    const root = roots[index];
+    const nonce = randomNonce(16);
+    const reportPath = path.join(
+      paths.anticheat,
+      `report_${timestamp}${roots.length > 1 ? `-${index + 1}` : ''}.json`
+    );
+    const started = Date.now();
+    const args = [
+      '--nonce', nonce,
+      root.kind === 'root' ? '--scan-root' : '--scan', root.target,
+      '--report', reportPath,
+      '--log', paths.lastRunLog,
+      '--expected-sha256', expected,
+      '--blocklist', paths.blocklist,
+      '--blocklist-sha256', bl.sha256,
+      '--whitelist', paths.whitelist
+    ];
+    const res = await runExe(args, 180000);
+    if (res.code !== 0 || res.timedOut) {
+      logger.error('Anticheat scan провален', {
+        root: root.target,
+        code: res.code,
+        timedOut: res.timedOut,
+        stdout: res.stdout.slice(-800),
+        stderr: res.stderr.slice(-800)
+      });
+      throw new AnticheatError('SCAN_FAILED', 'Античит не смог завершить сканирование.');
+    }
+    if (!logHasNonce(nonce, started)) {
+      throw new AnticheatError('NONCE_MISMATCH', 'В last_run.log нет подтверждения с текущим nonce.');
+    }
+    if (!fs.existsSync(reportPath)) {
+      throw new AnticheatError('REPORT_MISSING', 'Античит не создал отчёт.');
+    }
+    const report = readJson(reportPath);
+    if (!report || report.nonce !== nonce) {
+      throw new AnticheatError('REPORT_INVALID', 'Отчёт античита не соответствует текущему запуску.');
+    }
+    reports.push(report);
   }
-  if (!logHasNonce(nonce, started)) {
-    throw new AnticheatError('NONCE_MISMATCH', 'В last_run.log нет подтверждения с текущим nonce.');
-  }
-  if (!fs.existsSync(reportPath)) {
-    throw new AnticheatError('REPORT_MISSING', 'Античит не создал отчёт.');
-  }
-  const report = readJson(reportPath);
-  if (!report || report.nonce !== nonce) {
-    throw new AnticheatError('REPORT_INVALID', 'Отчёт античита не соответствует текущему запуску.');
-  }
+
   const after = await sha256File(paths.anticheatExe);
   if (after !== expected) {
     throw new AnticheatError('TAMPERED', 'Античит был изменён во время сканирования.');
   }
-  return report;
+
+  if (reports.length === 1) return reports[0];
+  return reports.reduce((acc, report) => ({
+    ...acc,
+    scanned: (acc.scanned || 0) + (report.scanned || 0),
+    removed: [...(acc.removed || []), ...(report.removed || [])],
+    quarantined: [...(acc.quarantined || []), ...(report.quarantined || [])],
+    suspicious: [...(acc.suspicious || []), ...(report.suspicious || [])],
+    whitelisted: [...(acc.whitelisted || []), ...(report.whitelisted || [])],
+    errors: [...(acc.errors || []), ...(report.errors || [])],
+    scanDir: acc.scanDir || report.scanDir
+  }));
 }
 
 async function defenderPreflight() {

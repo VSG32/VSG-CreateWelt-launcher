@@ -34,10 +34,12 @@ function makeStub() {
       list: async () => ({ accounts: [], active: '' }),
       register: async () => ({}),
       login: async () => ({}),
+      changePassword: async () => ({}),
       switch: async () => ({}),
       logout: async () => ({}),
       remove: async () => ({})
     },
+    clipboard: { write: async () => true },
     install: {
       start: async () => ({ ok: true }),
       verify: async () => ({ ok: true }),
@@ -46,7 +48,11 @@ function makeStub() {
     play: async () => ({ ok: false, message: 'Доступно только в приложении' }),
     mods: {
       search: async () => ({ total: 0, results: [] }),
+      details: async () => ({ ok: true, project: null, versions: [] }),
       install: async () => ({ ok: false, message: 'Доступно только в приложении' }),
+      update: async () => ({ ok: false, message: 'Доступно только в приложении' }),
+      updateAll: async () => ({ ok: false, message: 'Доступно только в приложении' }),
+      validateKey: async () => ({ ok: false, message: 'Доступно только в приложении' }),
       remove: async () => ({}),
       list: async () => ({ mods: [] }),
       updates: async () => ({ updates: [] }),

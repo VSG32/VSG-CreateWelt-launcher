@@ -263,6 +263,7 @@ export default function App() {
               onRefresh={refresh}
               pushToast={pushToast}
               updateBlocked={Boolean(updateState?.blockPlay)}
+              onGoTab={setTab}
             />
           ) : null}
           {tab === 'mods' ? (

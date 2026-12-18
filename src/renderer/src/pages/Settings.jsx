@@ -3,11 +3,12 @@ import {
   UserRound, UserPlus, LogOut, Cpu, MemoryStick, FolderOpen, Server,
   KeyRound, ShieldCheck, ShieldAlert, RotateCcw, RefreshCw, DownloadCloud,
   HardDrive, FileText, Info, CheckCircle2, XCircle, Loader2, Monitor, Save,
-  Trash2, Wrench, Globe
+  Trash2, Wrench, Globe, Eye, EyeOff, Copy, Check
 } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { vsg } from '../lib/bridge';
 import Modal from '../components/Modal';
+import Avatar from '../components/Avatar';
 
 function Section({ icon: Icon, title, children, right = null }) {
   return (
@@ -40,6 +41,10 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   const [host, setHost] = useState(s.server.host);
   const [port, setPort] = useState(s.server.port);
   const [cfKey, setCfKey] = useState(s.mods.curseforgeApiKey || '');
+  const [cfVisible, setCfVisible] = useState(false);
+  const [cfStatus, setCfStatus] = useState(null);
+  const [cfBusy, setCfBusy] = useState(false);
+  const [copiedUuid, setCopiedUuid] = useState('');
   const [updateUrl, setUpdateUrl] = useState(s.update.url || '');
   const [blocklistUrl, setBlocklistUrl] = useState(s.anticheat?.blocklistUrl || '');
   const [acUpdateUrl, setAcUpdateUrl] = useState(s.anticheat?.updateUrl || '');
@@ -48,6 +53,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   const [verifying, setVerifying] = useState(false);
   const [updateResult, setUpdateResult] = useState(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
   const [confirmReinstall, setConfirmReinstall] = useState(false);
   const [reinstalling, setReinstalling] = useState(false);
 
@@ -70,6 +76,42 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   async function pickJava() {
     const p = await vsg.dialog.java();
     if (p) save({ java: { customPath: p } }, 'Путь к Java обновлён');
+  }
+
+  async function saveCfKey() {
+    const value = cfKey.trim();
+    if (value.length && value.length < 20) {
+      setCfStatus({ ok: false, message: 'Ключ слишком короткий. Проверьте значение.' });
+      return;
+    }
+    await save({ mods: { curseforgeApiKey: value } }, value ? 'Ключ CurseForge сохранён' : 'Ключ CurseForge удалён');
+    setCfStatus(null);
+  }
+
+  async function validateCfKey() {
+    setCfBusy(true);
+    setCfStatus(null);
+    try {
+      const res = await vsg.mods.validateKey(cfKey.trim());
+      setCfStatus(res);
+    } catch (err) {
+      setCfStatus({ ok: false, message: err?.message || String(err) });
+    } finally {
+      setCfBusy(false);
+    }
+  }
+
+  async function copyUuid(uuid) {
+    if (!uuid) return;
+    try {
+      if (vsg.clipboard?.write) await vsg.clipboard.write(uuid);
+      else await navigator.clipboard.writeText(uuid);
+      setCopiedUuid(uuid);
+      setTimeout(() => setCopiedUuid(''), 1600);
+      pushToast?.('UUID скопирован', 'success');
+    } catch {
+      pushToast?.('Не удалось скопировать UUID', 'error');
+    }
   }
 
   async function pickGameDir() {
@@ -123,15 +165,40 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
     }
   }
 
-  async function checkUpdates() {    setCheckingUpdate(true);
+  async function checkUpdates() {
+    setCheckingUpdate(true);
     setUpdateResult(null);
     try {
       const res = await vsg.update.check({ force: true });
       setUpdateResult(res);
+      if (res?.ignored || res?.error) {
+        pushToast?.(res.message || 'Проверка обновлений не удалась', 'error');
+      } else if (res?.updateAvailable || res?.blockPlay) {
+        pushToast?.(`Доступна версия ${res.latest}`, 'info');
+      } else {
+        pushToast?.(`У вас последняя версия (${res?.current || state.appVersion})`, 'success');
+      }
     } catch (err) {
       setUpdateResult({ error: err?.message || String(err) });
+      pushToast?.(err?.message || String(err), 'error');
     } finally {
       setCheckingUpdate(false);
+    }
+  }
+
+  async function installUpdate() {
+    setInstallingUpdate(true);
+    try {
+      const res = await vsg.update.install();
+      if (!res?.ok) {
+        pushToast?.(res?.message || 'Не удалось запустить обновление', 'error');
+        return;
+      }
+      pushToast?.('Обновление скачано. Лаунчер будет перезапущен.', 'success');
+    } catch (err) {
+      pushToast?.(err?.message || String(err), 'error');
+    } finally {
+      setInstallingUpdate(false);
     }
   }
 
@@ -150,21 +217,23 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
           <Section
             icon={UserRound}
             title={t('settings.accounts')}
-            right={<button type="button" className="btn btn-primary btn-sm" onClick={onAccount}><UserPlus size={13} /> {t('home.addAccount')}</button>}
+            right={<button type="button" className="btn btn-primary btn-sm" onClick={onAccount}><UserRound size={13} /> {state.accounts.active ? 'Управление' : t('home.addAccount')}</button>}
           >
             <div className="space-y-2">
               {state.accounts.accounts.length ? state.accounts.accounts.map((a) => (
-                <div key={a.nick} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-[11px] font-black text-black">
-                    {a.nick.slice(0, 2).toUpperCase()}
-                  </div>
+                <div key={a.nick} className={`vsg-account-row ${state.accounts.active === a.nick ? 'on' : ''}`}>
+                  <Avatar nick={a.nick} size={38} online={state.accounts.active === a.nick} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12px] font-semibold text-white">{a.nick}</div>
-                    <div className="text-[9px] font-mono text-cw-muted truncate">{a.uuid}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="text-[12px] font-semibold text-white">{a.nick}</div>
+                      {state.accounts.active === a.nick ? <span className="chip !text-[8px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">активен</span> : null}
+                    </div>
+                    <button type="button" className="vsg-uuid !mt-0.5 !text-[9px]" onClick={() => copyUuid(a.uuid)} title="Скопировать UUID">
+                      <span className="truncate">{a.uuid}</span>
+                      {copiedUuid === a.uuid ? <Check size={10} className="text-emerald-300" /> : <Copy size={10} />}
+                    </button>
                   </div>
-                  {state.accounts.active === a.nick ? (
-                    <span className="chip !text-[9px] !text-emerald-300 !border-emerald-400/30 !bg-emerald-400/10">активен</span>
-                  ) : (
+                  {state.accounts.active === a.nick ? null : (
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
@@ -178,6 +247,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
                     className="win-btn !w-7 !h-7"
                     title={t('common.remove')}
                     onClick={async () => {
+                      if (!window.confirm(`Удалить аккаунт ${a.nick}?`)) return;
                       await vsg.auth.remove(a.nick);
                       onRefresh?.();
                     }}
@@ -352,20 +422,44 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
 
           <Section icon={KeyRound} title={t('settings.mods')}>
             <label className="label">{t('settings.cfKey')}</label>
-            <input
-              className="input font-mono !text-[11px]"
-              type="password"
-              value={cfKey}
-              onChange={(e) => setCfKey(e.target.value)}
-              onBlur={() => save({ mods: { curseforgeApiKey: cfKey.trim() } })}
-              placeholder="$2a$10$…"
-            />
-            <div className="mt-1 text-[10px] text-cw-muted">{t('settings.cfHint')}</div>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <input
+                  className="input font-mono !text-[11px] !pr-10"
+                  type={cfVisible ? 'text' : 'password'}
+                  value={cfKey}
+                  onChange={(e) => setCfKey(e.target.value)}
+                  onBlur={saveCfKey}
+                  placeholder="CurseForge API key"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button
+                  type="button"
+                  className="win-btn !w-8 !h-8 absolute right-0.5 top-1/2 -translate-y-1/2"
+                  onClick={() => setCfVisible((v) => !v)}
+                  title={cfVisible ? 'Скрыть ключ' : 'Показать ключ'}
+                >
+                  {cfVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={validateCfKey} disabled={cfBusy || !cfKey.trim()}>
+                {cfBusy ? <Loader2 size={13} className="animate-spin" /> : <KeyRound size={13} />} Проверить
+              </button>
+            </div>
+            <div className="mt-1 text-[10px] text-cw-muted">
+              {cfKey.trim() ? `Ключ задан (${cfKey.trim().length} символов). Хранится локально в launcher.json.` : 'Ключ не задан — поиск только по Modrinth.'}
+            </div>
+            {cfStatus ? (
+              <div className={`mt-2 rounded-lg border px-3 py-2 text-[10px] ${cfStatus.ok ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200' : 'border-rose-400/25 bg-rose-400/10 text-rose-200'}`}>
+                {cfStatus.message}
+              </div>
+            ) : null}
             <Row label={t('settings.autoDeps')}>
               <button type="button" className={`toggle ${s.mods.autoDependencies ? 'on' : ''}`} onClick={() => save({ mods: { autoDependencies: !s.mods.autoDependencies } }, null)} />
             </Row>
             <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-[10px] text-cw-muted mt-1">
-              Modrinth API: без ключа · User-Agent: VSG-CreateWelt/1.0 · кэш 1 час
+              Modrinth API: без ключа · User-Agent: VSG-CreateWelt/1.0 · кэш 1 час · ключи не логируются
             </div>
           </Section>
 
@@ -381,6 +475,11 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
             <button type="button" className="btn btn-ghost btn-sm w-full mt-2" onClick={checkUpdates} disabled={checkingUpdate}>
               {checkingUpdate ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('settings.checkUpdates')}
             </button>
+            {updateResult && (updateResult.updateAvailable || updateResult.blockPlay) ? (
+              <button type="button" className="btn btn-primary btn-sm w-full mt-2" onClick={installUpdate} disabled={installingUpdate}>
+                {installingUpdate ? <Loader2 size={13} className="animate-spin" /> : <DownloadCloud size={13} />} Обновить до {updateResult.latest}
+              </button>
+            ) : null}
             {updateResult ? (
               <div className="mt-2 text-[10px] text-cw-muted">
                 {updateResult.enabled === false

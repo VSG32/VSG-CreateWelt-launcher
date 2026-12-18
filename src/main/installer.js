@@ -1,7 +1,7 @@
 const { ensureJava } = require('./java');
 const { ensureVanilla } = require('./vanilla');
 const { ensureNeoForge } = require('./neoforge');
-const { ensureModpack } = require('./modpack');
+const { ensureModpack, ensureModpackFromRemote } = require('./modpack');
 const { getSettings, patchSettings } = require('./store');
 const anticheat = require('./anticheat');
 const logger = require('./logger');
