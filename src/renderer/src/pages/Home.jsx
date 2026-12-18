@@ -17,7 +17,7 @@ function StatPill({ icon: Icon, label, value, color = 'text-cyan-300' }) {
   );
 }
 
-export default function Home({ state, server, anticheat, playState, onPlay, onAccount, onRestoreAnticheat, onRefresh, pushToast }) {
+export default function Home({ state, server, anticheat, playState, onPlay, onAccount, onRestoreAnticheat, onRefresh, pushToast, updateBlocked }) {
   const settings = state.settings;
   const account = state.accounts.accounts.find((a) => a.nick === state.accounts.active) || null;
   const [ram, setRam] = useState(settings.memory.ramMb);
@@ -138,7 +138,7 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
           <button
             type="button"
             className="btn btn-primary btn-play"
-            disabled={!account || launching || running || !state.settings.installed}
+            disabled={!account || launching || running || !state.settings.installed || updateBlocked}
             onClick={onPlay}
           >
             {launching ? <Loader2 size={22} className="animate-spin" /> : running ? <Play size={22} /> : <Play size={22} />}
@@ -150,9 +150,11 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
               ? playState?.title || 'Подготовка…'
               : running
                 ? 'Minecraft уже запущен. Приятной игры!'
-                : !state.settings.installed
-                  ? 'Сначала завершите установку файлов.'
-                  : t('home.hint')}
+                : updateBlocked
+                  ? 'Требуется обновление лаунчера — нажмите «Обновить» в баннере.'
+                  : !state.settings.installed
+                    ? 'Сначала завершите установку файлов.'
+                    : t('home.hint')}
           </div>
 
           {playState?.error ? (

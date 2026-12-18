@@ -6,7 +6,9 @@ const EVENT_CHANNELS = new Set([
   'play:state',
   'game-log',
   'game-exit',
-  'game-error'
+  'game-error',
+  'update:available',
+  'update:progress'
 ]);
 
 contextBridge.exposeInMainWorld('vsg', {
@@ -83,7 +85,8 @@ contextBridge.exposeInMainWorld('vsg', {
   },
 
   update: {
-    check: () => ipcRenderer.invoke('update:check')
+    check: (opts) => ipcRenderer.invoke('update:check', opts || {}),
+    install: () => ipcRenderer.invoke('update:install')
   },
 
   on: (channel, callback) => {

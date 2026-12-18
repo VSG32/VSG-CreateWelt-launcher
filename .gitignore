@@ -4,8 +4,9 @@ build/backup-before-repair/
 build/anticheat/
 mods-src/*/build/
 mods-src/*/.gradle/
-keys/*.pem
-keys/*.key
+keys/
+*.pem
+*.key
 *.log
 npm-debug.log*
 .DS_Store
@@ -29,3 +30,6 @@ resources/anticheat/anticheat.json
 
 anticheat/VSG-Anticheat/bin/
 anticheat/VSG-Anticheat/obj/
+updater/VSG-Updater/bin/
+updater/VSG-Updater/obj/
+resources/updater/

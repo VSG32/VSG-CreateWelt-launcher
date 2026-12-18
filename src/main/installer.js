@@ -75,32 +75,79 @@ async function runInstall({ onProgress, force = false } = {}) {
     }
   });
 
-  emit(onProgress, { phase: 'modpack', title: 'Распаковка сборки CreateWelt…', percent: 88 });
-  await ensureModpack(instance, {
-    force,
-    onProgress: (p) => {
-      if (p.phase === 'modpack' && typeof p.percent === 'number') {
-        emit(onProgress, {
-          phase: 'modpack',
-          title: 'Распаковка сборки CreateWelt…',
-          percent: 88 + Math.round((p.percent / 100) * 7),
-          detail: p.total ? `${p.done} / ${p.total} модов` : ''
-        });
-      }
-    }
-  });
-
-  emit(onProgress, { phase: 'anticheat', title: 'Установка античита…', percent: 97 });
+  emit(onProgress, { phase: 'modpack', title: 'Загрузка сборки CreateWelt с GitHub…', percent: 88 });
   try {
-    await anticheat.installFromResources({ force });
+    await ensureModpackFromRemote(instance, {
+      force,
+      onProgress: (p) => {
+        if (p.phase === 'modpack-download') {
+          emit(onProgress, {
+            phase: 'modpack',
+            title: 'Загрузка сборки CreateWelt с GitHub…',
+            percent: 88 + Math.round(((p.percent || 0) / 100) * 5),
+            detail: p.total ? `${Math.round((p.received || 0) / 1048576)} / ${Math.round(p.total / 1048576)} МБ` : ''
+          });
+        } else if (p.phase === 'modpack-verify') {
+          emit(onProgress, { phase: 'modpack', title: 'Проверка файлов сборки…', percent: 93 });
+        }
+      }
+    });
   } catch (err) {
-    logger.error('Античит не установлен во время первой установки:', err);
+    logger.warn('Сборка с GitHub недоступна, использую комплект:', err.message);
     emit(onProgress, {
-      phase: 'anticheat-warning',
-      title: 'Внимание: античит недоступен',
-      percent: 99,
+      phase: 'modpack-warning',
+      title: 'GitHub недоступен — использую сборку из комплекта',
+      percent: 88,
       detail: err.message
     });
+    await ensureModpack(instance, {
+      force,
+      onProgress: (p) => {
+        if (p.phase === 'modpack' && typeof p.percent === 'number') {
+          emit(onProgress, {
+            phase: 'modpack',
+            title: 'Распаковка сборки CreateWelt…',
+            percent: 88 + Math.round((p.percent / 100) * 7),
+            detail: p.total ? `${p.done} / ${p.total} модов` : ''
+          });
+        }
+      }
+    });
+  }
+
+  emit(onProgress, { phase: 'anticheat', title: 'Загрузка античита с GitHub…', percent: 96 });
+  try {
+    await anticheat.installFromRemote({
+      onProgress: (p) => {
+        if (p.phase === 'anticheat-download') {
+          emit(onProgress, {
+            phase: 'anticheat',
+            title: 'Загрузка античита с GitHub…',
+            percent: 96 + Math.round(((p.percent || 0) / 100) * 2),
+            detail: p.total ? `${Math.round((p.received || 0) / 1048576)} / ${Math.round(p.total / 1048576)} МБ` : ''
+          });
+        }
+      }
+    });
+  } catch (remoteErr) {
+    logger.warn('Античит с GitHub недоступен, использую комплект:', remoteErr.message);
+    emit(onProgress, {
+      phase: 'anticheat-warning',
+      title: 'GitHub недоступен — использую античит из комплекта',
+      percent: 97,
+      detail: remoteErr.message
+    });
+    try {
+      await anticheat.installFromResources({ force });
+    } catch (err) {
+      logger.error('Античит не установлен во время первой установки:', err);
+      emit(onProgress, {
+        phase: 'anticheat-warning',
+        title: 'Внимание: античит недоступен',
+        percent: 99,
+        detail: err.message
+      });
+    }
   }
 
   patchSettings({ installed: true, neoforgeVersion: nfId });
@@ -126,8 +173,14 @@ async function verifyAll() {
 
 async function reinstallModpack() {
   const settings = getSettings();
-  const { ensureModpack } = require('./modpack');
-  return ensureModpack(settings.instance || 'CreateWelt', { force: true });
+  const instance = settings.instance || 'CreateWelt';
+  const { ensureModpack, ensureModpackFromRemote } = require('./modpack');
+  try {
+    return await ensureModpackFromRemote(instance, { force: true });
+  } catch (err) {
+    logger.warn('Переустановка с GitHub не удалась, использую комплект:', err.message);
+    return ensureModpack(instance, { force: true });
+  }
 }
 
 module.exports = { runInstall, verifyAll, reinstallModpack };

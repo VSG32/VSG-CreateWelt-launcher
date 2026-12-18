@@ -126,7 +126,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   async function checkUpdates() {    setCheckingUpdate(true);
     setUpdateResult(null);
     try {
-      const res = await vsg.update.check();
+      const res = await vsg.update.check({ force: true });
       setUpdateResult(res);
     } catch (err) {
       setUpdateResult({ error: err?.message || String(err) });
@@ -385,11 +385,13 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
               <div className="mt-2 text-[10px] text-cw-muted">
                 {updateResult.enabled === false
                   ? updateResult.message || 'Не настроено'
-                  : updateResult.error
-                    ? `Ошибка: ${updateResult.error}`
-                    : updateResult.updateAvailable
-                      ? `Доступна версия ${updateResult.latest} (у вас ${updateResult.current})`
-                      : `У вас последняя версия (${updateResult.current || state.appVersion})`}
+                  : updateResult.ignored
+                    ? updateResult.message || 'Обновление проигнорировано: недействительная подпись.'
+                    : updateResult.error
+                      ? `Ошибка: ${updateResult.error}`
+                      : updateResult.updateAvailable
+                        ? `${updateResult.blockPlay ? 'Требуется обновление' : 'Доступна версия'} ${updateResult.latest} (у вас ${updateResult.current})`
+                        : `У вас последняя версия (${updateResult.current || state.appVersion})`}
               </div>
             ) : null}
           </Section>

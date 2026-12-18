@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { PUBLIC_KEY_B64 } = require('../src/main/keys.js');
+const update = require('../src/main/update.js');
 
 const token = process.env.GITHUB_TOKEN;
 if (!token) throw new Error('GITHUB_TOKEN is required');
@@ -52,6 +53,7 @@ const portable = launcherAssets.get(latest.assets.windows.portable.url.split('/'
 checks.push(['installer asset exists', Boolean(installer)]);
 checks.push(['portable asset exists', Boolean(portable)]);
 checks.push(['latest version matches release tag', latest.version === launcherRelease.tag_name.replace(/^v/, '')]);
+checks.push(['latest.json Ed25519 signature valid', update.verifyManifestSignature(latest, PUBLIC_KEY_B64)]);
 
 if (installer) {
   const bytes = await downloadAsset(installer);

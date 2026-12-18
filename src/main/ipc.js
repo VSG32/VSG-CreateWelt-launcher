@@ -12,8 +12,8 @@ const serverping = require('./serverping');
 const modpack = require('./modpack');
 const installer = require('./installer');
 const launcher = require('./launcher');
+const updater = require('./updater');
 const logger = require('./logger');
-const { getJson } = require('./http');
 
 let playing = false;
 let mainWindowRef = null;
@@ -211,32 +211,55 @@ function registerIpc() {
     app.quit();
   });
 
-  ipcMain.handle('update:check', async () => {
-    const settings = getSettings();
-    if (!settings.update.url) return { enabled: false, message: 'Источник обновлений не настроен.' };
+  ipcMain.handle('update:check', async (_e, opts = {}) => {
     try {
-      const data = await getJson(settings.update.url, { timeoutMs: 15000 });
-      const latest = String(data.version || data.latest || '');
-      const current = app.getVersion();
-      const cmp = (a, b) => {
-        const pa = a.split('.').map(Number);
-        const pb = b.split('.').map(Number);
-        for (let i = 0; i < 3; i += 1) {
-          const d = (pa[i] || 0) - (pb[i] || 0);
-          if (d !== 0) return d;
-        }
-        return 0;
-      };
-      return {
-        enabled: true,
-        current,
-        latest,
-        updateAvailable: latest ? cmp(latest, current) > 0 : false,
-        url: data.url || '',
-        notes: data.notes || ''
-      };
+      return await updater.checkForUpdates({ force: Boolean(opts?.force) });
     } catch (err) {
+      logger.warn('Проверка обновлений не удалась:', err.message);
       return { enabled: true, error: err.message };
+    }
+  });
+
+  ipcMain.handle('update:install', async () => {
+    if (!app.isPackaged) {
+      return { ok: false, error: 'DEV', message: 'Обновление доступно только в собранном приложении.' };
+    }
+    if (gameRunning) {
+      return { ok: false, error: 'GAME_RUNNING', message: 'Закройте игру перед обновлением лаунчера.' };
+    }
+    try {
+      const manifest = await updater.checkForUpdates({ force: true });
+      if (manifest?.ignored) {
+        return { ok: false, error: 'SIGNATURE', message: manifest.message || 'Подпись обновления недействительна.' };
+      }
+      if (!manifest?.updateAvailable) {
+        return { ok: false, error: 'NO_UPDATE', message: 'Обновление не найдено.' };
+      }
+      send('update:progress', { phase: 'download', title: 'Скачивание обновления…', percent: 0 });
+      const downloaded = await updater.downloadUpdate(manifest, {
+        onProgress: (received, total) => {
+          send('update:progress', {
+            phase: 'download',
+            title: 'Скачивание обновления…',
+            received,
+            total,
+            percent: total ? Math.round((received / total) * 100) : 0
+          });
+        }
+      });
+      send('update:progress', { phase: 'launch', title: 'Запуск установщика…', percent: 100 });
+      updater.launchUpdater({
+        installerPath: downloaded.path,
+        sha256: downloaded.sha256,
+        target: process.execPath,
+        args: '--updated'
+      });
+      quitRequested = true;
+      setTimeout(() => app.quit(), 800);
+      return { ok: true, path: downloaded.path, sha256: downloaded.sha256 };
+    } catch (err) {
+      logger.error('Запуск обновления не удался:', err);
+      return { ok: false, error: err.code || 'ERROR', message: err.message };
     }
   });
 
@@ -248,6 +271,20 @@ function registerIpc() {
       const account = auth.getActiveAccount();
       if (!account) throw new Error('Сначала войдите в аккаунт.');
       if (!settings.installed) throw new Error('Сначала завершите установку.');
+
+      send('play:progress', { phase: 'update', title: 'Проверка обновлений…' });
+      const updateState = await updater.checkForUpdates({ force: true, attempts: 1, timeoutMs: 8000 }).catch((err) => {
+        logger.warn('Проверка обновлений перед запуском не удалась:', err.message);
+        return null;
+      });
+      if (updateState?.blockPlay) {
+        const err = new Error(
+          `Требуется обновление лаунчера до ${updateState.latest}. Играть нельзя, пока обновление не установлено.`
+        );
+        err.code = 'UPDATE_REQUIRED';
+        throw err;
+      }
+
       const rawSettings = readRawSettings();
       const rawBroken =
         !rawSettings ||

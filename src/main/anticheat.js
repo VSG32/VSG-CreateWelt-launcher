@@ -1,10 +1,11 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { paths, resourcesDir } = require('./paths');
 const { getSettings, patchSettings } = require('./store');
 const { sha256File, verifyDetached, randomNonce } = require('./crypto');
-const { getJson, download } = require('./http');
+const { getJson, getText, download, fetchWithRetry } = require('./http');
 const { requiredSecurityValid } = require('./defaults');
 const logger = require('./logger');
 
@@ -77,6 +78,93 @@ async function installFromResources({ force = false } = {}) {
   });
   logger.info('Античит установлен из комплекта:', manifest.version, manifest.sha256.slice(0, 12));
   return { installed: true, version: manifest.version, sha256: manifest.sha256 };
+}
+
+async function installFromRemote({ onProgress } = {}) {
+  ensureDirs();
+  const settingsNow = getSettings();
+  const derivedLatest = String(settingsNow.anticheat?.updateUrl || '').replace(
+    /anticheat\.json(\?.*)?$/i,
+    'anticheat-latest.json'
+  );
+  const latestUrl =
+    settingsNow.anticheat?.latestUrl ||
+    derivedLatest ||
+    'https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/anticheat-latest.json';
+
+  const latest = await getJson(latestUrl, { timeoutMs: 30000 });
+  const assets = latest?.assets || {};
+  const exeAsset = assets.exe;
+  const sigAsset = assets.sig;
+  const blocklistAsset = assets.blocklist;
+  const blocklistSigAsset = assets.blocklist_sig;
+  if (!exeAsset?.url || !exeAsset.sha256 || !sigAsset?.url || !blocklistAsset?.url || !blocklistSigAsset?.url) {
+    throw new AnticheatError('REMOTE_INVALID', 'anticheat-latest.json не содержит нужных ассетов.');
+  }
+
+  if (onProgress) onProgress({ phase: 'anticheat-download', percent: 0 });
+  const tmpExe = `${paths.anticheatExe}.download`;
+  await download(exeAsset.url, tmpExe, {
+    sha256: exeAsset.sha256,
+    size: exeAsset.size,
+    force: true,
+    onProgress: (received, total) => {
+      if (onProgress) {
+        onProgress({
+          phase: 'anticheat-download',
+          percent: total ? Math.round((received / total) * 100) : 0,
+          received,
+          total
+        });
+      }
+    }
+  });
+  const exeBytes = fs.readFileSync(tmpExe);
+  const exeSig = (await getText(sigAsset.url, { timeoutMs: 20000 })).trim();
+  if (!verifyDetached(exeBytes, exeSig)) {
+    fs.rmSync(tmpExe, { force: true });
+    throw new AnticheatError('REMOTE_SIGNATURE_INVALID', 'Подпись скачанного VSG-Anticheat.exe недействительна.');
+  }
+
+  const blockRes = await fetchWithRetry(blocklistAsset.url, { timeoutMs: 30000 });
+  const blockBytes = Buffer.from(await blockRes.arrayBuffer());
+  const blockSha256 = crypto.createHash('sha256').update(blockBytes).digest('hex');
+  if (blocklistAsset.sha256 && blockSha256 !== blocklistAsset.sha256) {
+    fs.rmSync(tmpExe, { force: true });
+    throw new AnticheatError('REMOTE_HASH_INVALID', 'SHA-256 blocklist не совпал с anticheat-latest.json.');
+  }
+  const blockSig = (await getText(blocklistSigAsset.url, { timeoutMs: 20000 })).trim();
+  if (!verifyDetached(blockBytes, blockSig)) {
+    fs.rmSync(tmpExe, { force: true });
+    throw new AnticheatError('REMOTE_SIGNATURE_INVALID', 'Подпись скачанного blocklist.json недействительна.');
+  }
+
+  fs.renameSync(tmpExe, paths.anticheatExe);
+  fs.writeFileSync(paths.anticheatSig, exeSig, 'utf8');
+  fs.writeFileSync(paths.blocklist, blockBytes);
+  fs.writeFileSync(paths.blocklistSig, blockSig, 'utf8');
+
+  const manifest = {
+    name: 'VSG-Anticheat',
+    version: latest.version || '1.0.0',
+    sha256: exeAsset.sha256,
+    signature: exeSig,
+    url: exeAsset.url,
+    signedAt: new Date().toISOString(),
+    keyId: require('./keys').KEY_ID
+  };
+  fs.writeFileSync(paths.anticheatManifest, JSON.stringify(manifest, null, 2), 'utf8');
+  patchSettings({
+    anticheat: {
+      required: true,
+      enabled: true,
+      sha256: manifest.sha256,
+      signature: manifest.signature,
+      version: manifest.version
+    }
+  });
+  logger.info('Античит установлен с GitHub:', manifest.version, manifest.sha256.slice(0, 12));
+  return { installed: true, version: manifest.version, sha256: manifest.sha256, source: 'remote' };
 }
 
 function readBlocklist() {
@@ -418,6 +506,7 @@ function listQuarantine() {
 module.exports = {
   AnticheatError,
   installFromResources,
+  installFromRemote,
   checkIntegrity,
   defenderPreflight,
   selfTest,

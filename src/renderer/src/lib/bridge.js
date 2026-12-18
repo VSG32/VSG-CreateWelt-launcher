@@ -73,7 +73,10 @@ function makeStub() {
     },
     dialog: { gameDir: async () => null, java: async () => null },
     shell: { open: async () => '', openUrl: async () => false },
-    update: { check: async () => ({ enabled: false }) },
+    update: {
+      check: async () => ({ enabled: false }),
+      install: async () => ({ ok: false, message: 'Обновление доступно только в приложении.' })
+    },
     on: noop
   };
 }

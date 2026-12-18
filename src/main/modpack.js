@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
+const extract = require('extract-zip');
 const { paths, resourcesDir } = require('./paths');
 const { getSettings } = require('./store');
-const { sha1File } = require('./http');
+const { getJson, download, sha1File } = require('./http');
+const { sha256File } = require('./crypto');
 const logger = require('./logger');
 
 const DEFAULT_MODPACK = 'modpack';
@@ -154,9 +156,108 @@ async function ensureModpack(instanceName = 'CreateWelt', { onProgress, force = 
   return { copied: done, cached: false };
 }
 
+async function ensureModpackFromRemote(instanceName = 'CreateWelt', { onProgress, force = false } = {}) {
+  const settings = getSettings();
+  const repo = settings.updates?.modpack_repo || 'VSG32/VSG-CreateWelt-modpack';
+  const base = `https://github.com/${repo}/releases/latest/download`;
+  const manifest = await getJson(`${base}/modpack.json`, { timeoutMs: 30000 });
+  if (!manifest || !Array.isArray(manifest.files) || manifest.files.length === 0) {
+    throw new Error('modpack.json с GitHub не содержит списка файлов.');
+  }
+  const version = manifest.pack_version || '1.0.0';
+  const gd = resolveGameDir(instanceName);
+  ensureBaseFiles(instanceName);
+  const marker = readMarker(instanceName);
+  const modsTarget = path.join(gd, 'mods');
+  if (!force && marker && marker.source === 'remote' && marker.modpackVersion === version && fs.existsSync(modsTarget)) {
+    logger.info('Сборка с GitHub уже распакована, пропуск:', version);
+    return { copied: 0, cached: true, version };
+  }
+
+  const downloads = path.join(paths.cache, 'downloads');
+  fs.mkdirSync(downloads, { recursive: true });
+  const zipPath = path.join(downloads, `modpack-${version}.zip`);
+  if (onProgress) onProgress({ phase: 'modpack-download', percent: 0 });
+  await download(`${base}/modpack.zip`, zipPath, {
+    force: true,
+    onProgress: (received, total) => {
+      if (onProgress) {
+        onProgress({
+          phase: 'modpack-download',
+          received,
+          total,
+          percent: total ? Math.round((received / total) * 100) : 0
+        });
+      }
+    }
+  });
+
+  const tmp = path.join(downloads, `modpack-extract-${process.pid}-${Date.now()}`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.mkdirSync(tmp, { recursive: true });
+  try {
+    await extract(zipPath, { dir: tmp });
+    if (onProgress) onProgress({ phase: 'modpack-verify', percent: 0 });
+    for (const entry of manifest.files) {
+      const rel = String(entry.path || '').replace(/\\/g, '/');
+      if (!rel || rel.includes('..') || path.isAbsolute(rel)) {
+        throw new Error(`Некорректный путь в modpack.json: ${entry.path}`);
+      }
+      const abs = path.join(tmp, rel);
+      if (!fs.existsSync(abs)) throw new Error(`В modpack.zip отсутствует ${rel}`);
+      if (typeof entry.size === 'number' && entry.size !== fs.statSync(abs).size) {
+        throw new Error(`Размер ${rel} не совпал с modpack.json`);
+      }
+      if (entry.sha256) {
+        const actual = await sha256File(abs);
+        if (actual !== entry.sha256) throw new Error(`SHA-256 ${rel} не совпал с modpack.json`);
+      }
+    }
+
+    fs.rmSync(modsTarget, { recursive: true, force: true });
+    fs.cpSync(path.join(tmp, 'mods'), modsTarget, { recursive: true });
+    for (const dir of ['config', 'defaultconfigs']) {
+      const src = path.join(tmp, dir);
+      const dest = path.join(gd, dir);
+      if (fs.existsSync(src)) {
+        fs.rmSync(dest, { recursive: true, force: true });
+        fs.cpSync(src, dest, { recursive: true });
+      }
+    }
+    for (const file of ['options.txt', 'modlist.json', 'modpack.json']) {
+      const src = path.join(tmp, file);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(gd, file));
+    }
+
+    const modsCount = manifest.files.filter((f) => String(f.path).startsWith('mods/')).length;
+    fs.writeFileSync(
+      modpackMarkerPath(instanceName),
+      JSON.stringify(
+        {
+          installedAt: new Date().toISOString(),
+          modpackVersion: version,
+          mods: modsCount,
+          source: 'remote'
+        },
+        null,
+        2
+      ),
+      'utf8'
+    );
+    logger.info('Сборка скачана с GitHub:', version, modsCount, 'модов');
+    return { copied: modsCount, cached: false, version };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 async function verifyModpack(instanceName = 'CreateWelt') {
   const gd = resolveGameDir(instanceName);
-  const bundled = readBundledModlist();
+  const installedList = readJsonSafe(path.join(gd, 'modlist.json'), null);
+  const bundled =
+    installedList && Array.isArray(installedList.mods) && installedList.mods.length
+      ? installedList
+      : readBundledModlist();
   const missing = [];
   const corrupted = [];
   for (const mod of bundled.mods) {
@@ -271,6 +372,7 @@ module.exports = {
   modsDir,
   modlistPath,
   ensureModpack,
+  ensureModpackFromRemote,
   verifyModpack,
   readBundledModlist,
   listInstances,

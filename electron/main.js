@@ -2,6 +2,7 @@ const path = require('path');
 const { app, BrowserWindow, Menu, shell } = require('electron');
 const { ensureAllDirs } = require('../src/main/paths');
 const { registerIpc, setMainWindow, isGameRunning, wasQuitRequested } = require('../src/main/ipc');
+const updater = require('../src/main/updater');
 const logger = require('../src/main/logger');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -66,6 +67,24 @@ function createWindow() {
   });
 }
 
+async function notifyUpdate(force) {
+  const target = win || BrowserWindow.getAllWindows()[0];
+  if (!target || target.isDestroyed()) return;
+  try {
+    const result = await updater.checkForUpdates({ force });
+    if (result?.enabled && (result.updateAvailable || result.blockPlay || result.ignored)) {
+      target.webContents.send('update:available', result);
+    }
+  } catch (err) {
+    logger.warn('Фоновая проверка обновлений не удалась:', err.message);
+  }
+}
+
+function scheduleUpdateChecks() {
+  setTimeout(() => notifyUpdate(false), 2600);
+  setInterval(() => notifyUpdate(true), updater.CHECK_INTERVAL_MS);
+}
+
 app.on('second-instance', () => {
   if (win) {
     if (!win.isVisible()) win.show();
@@ -84,6 +103,7 @@ app.whenReady().then(() => {
     logger.error('Ошибка инициализации:', err);
   }
   createWindow();
+  scheduleUpdateChecks();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

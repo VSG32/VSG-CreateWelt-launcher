@@ -61,7 +61,8 @@ const DEFAULT_SETTINGS = {
     signature: '',
     version: '',
     blocklistUrl: 'https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/blocklist.json',
-    updateUrl: 'https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/anticheat.json'
+    updateUrl: 'https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/anticheat.json',
+    latestUrl: 'https://github.com/VSG32/VSG-CreateWelt-anticheat/releases/latest/download/anticheat-latest.json'
   },
   update: {
     checkAtStart: false,

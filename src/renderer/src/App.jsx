@@ -6,6 +6,7 @@ import SplashOverlay from './components/SplashOverlay';
 import AccountModal from './components/AccountModal';
 import Modal from './components/Modal';
 import Toast from './components/Toast';
+import UpdateBanner from './components/UpdateBanner';
 import Home from './pages/Home';
 import Mods from './pages/Mods';
 import Boost from './pages/Boost';
@@ -27,6 +28,9 @@ export default function App() {
   const [install, setInstall] = useState({ active: false, progress: INITIAL_PROGRESS, error: null });
   const [playState, setPlayState] = useState({ active: false, title: '', error: '', running: false });
   const [playReport, setPlayReport] = useState(null);
+  const [updateState, setUpdateState] = useState(null);
+  const [updateProgress, setUpdateProgress] = useState(null);
+  const [updating, setUpdating] = useState(false);
   const [boostPrompt, setBoostPrompt] = useState(false);
   const [whitelistTarget, setWhitelistTarget] = useState(null);
   const [understand, setUnderstand] = useState(false);
@@ -100,6 +104,17 @@ export default function App() {
       refresh();
     });
 
+    vsg.update
+      ?.check?.()
+      .then((res) => setUpdateState(res))
+      .catch(() => {});
+
+    const offUpdate = vsg.on('update:available', (p) => setUpdateState(p));
+    const offUpdateProgress = vsg.on('update:progress', (p) => {
+      setUpdateProgress(p);
+      if (p?.phase === 'download' || p?.phase === 'launch') setUpdating(true);
+    });
+
     const interval = setInterval(() => {
       vsg.server.status(false).then(setServer);
     }, 60000);
@@ -108,6 +123,8 @@ export default function App() {
       offPlay();
       offPlayState();
       offExit();
+      offUpdate();
+      offUpdateProgress();
       clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,6 +151,25 @@ export default function App() {
       pushToast(err?.message || String(err), 'error');
     }
   }, [pushToast, refresh]);
+
+  const installUpdate = useCallback(async () => {
+    setUpdating(true);
+    setUpdateProgress({ percent: 0, title: 'Скачивание обновления…' });
+    try {
+      const res = await vsg.update.install();
+      if (!res?.ok) {
+        setUpdating(false);
+        setUpdateProgress(null);
+        pushToast(res?.message || 'Не удалось запустить обновление', 'error');
+      } else {
+        pushToast('Обновление скачано. Лаунчер будет перезапущен.', 'info');
+      }
+    } catch (err) {
+      setUpdating(false);
+      setUpdateProgress(null);
+      pushToast(err?.message || String(err), 'error');
+    }
+  }, [pushToast]);
 
   const restoreAnticheat = useCallback(async () => {
     const res = await vsg.anticheat.restore();
@@ -199,6 +235,13 @@ export default function App() {
         onClose={() => vsg.window.close()}
       />
 
+      <UpdateBanner
+        update={updateState}
+        onInstall={installUpdate}
+        installing={updating}
+        progress={updateProgress}
+      />
+
       <div className="layout">
         <Sidebar
           tab={tab}
@@ -219,6 +262,7 @@ export default function App() {
               onRestoreAnticheat={restoreAnticheat}
               onRefresh={refresh}
               pushToast={pushToast}
+              updateBlocked={Boolean(updateState?.blockPlay)}
             />
           ) : null}
           {tab === 'mods' ? (

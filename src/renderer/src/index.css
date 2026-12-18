@@ -556,3 +556,28 @@ select {
   0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.45); }
   100% { box-shadow: 0 0 0 18px rgba(139, 92, 246, 0); }
 }
+
+.update-wrap {
+  position: relative;
+  z-index: 20;
+  padding: 8px 14px 0;
+}
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 14px;
+  backdrop-filter: blur(14px);
+}
+.update-banner-info {
+  border-color: rgba(34, 211, 238, 0.35);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.14), rgba(139, 92, 246, 0.12));
+  box-shadow: 0 12px 36px rgba(34, 211, 238, 0.12);
+}
+.update-banner-danger {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.18), rgba(190, 24, 93, 0.14));
+  box-shadow: 0 12px 36px rgba(244, 63, 94, 0.16);
+}

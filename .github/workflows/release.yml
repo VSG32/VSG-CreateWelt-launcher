@@ -20,8 +20,15 @@ jobs:
           node-version: 20
           cache: npm
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Build updater
+        run: dotnet publish updater/VSG-Updater/VSG-Updater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o resources/updater
 
       - name: Fetch signed anticheat assets
         shell: pwsh
@@ -88,6 +95,11 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath latest.json -Encoding UTF8
           Get-Content latest.json
+
+      - name: Sign latest.json
+        env:
+          ED25519_PRIVATE_KEY: ${{ secrets.ED25519_PRIVATE_KEY }}
+        run: node scripts/sign-latest.mjs latest.json
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
