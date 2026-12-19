@@ -1,0 +1,39 @@
+{
+  "geometry": {
+    "format_version": "1.12.0",
+    "minecraft:geometry": [
+      {
+        "description": {
+          "identifier": "geometry.crown",
+          "texture_width": 64,
+          "texture_height": 64
+        },
+        "bones": [
+          {
+            "name": "crown",
+            "pivot": [0, 32, 0],
+            "cubes": [
+              { "origin": [-4.5, 32, -4.5], "size": [9, 2, 9], "uv": [0, 0], "inflate": 0.01 },
+              { "origin": [-4.5, 34, -4.5], "size": [1, 2, 1], "uv": [0, 12] },
+              { "origin": [3.5, 34, -4.5], "size": [1, 2, 1], "uv": [4, 12] },
+              { "origin": [-4.5, 34, 3.5], "size": [1, 2, 1], "uv": [8, 12] },
+              { "origin": [3.5, 34, 3.5], "size": [1, 2, 1], "uv": [12, 12] }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "animations": {
+    "animation.crown.idle": {
+      "loop": true,
+      "animation_length": 4.0,
+      "bones": {
+        "crown": {
+          "rotation": { "0.0": [0, 0, 0], "2.0": [0, 180, 0], "4.0": [0, 360, 0] },
+          "position": { "0.0": [0, 0, 0], "1.0": [0, 0.3, 0], "2.0": [0, 0, 0], "3.0": [0, 0.3, 0], "4.0": [0, 0, 0] }
+        }
+      }
+    }
+  }
+}

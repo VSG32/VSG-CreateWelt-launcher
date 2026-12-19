@@ -23,7 +23,7 @@ function makeStub() {
     getState: async () => ({
       settings,
       accounts: { accounts: [], active: '' },
-      appVersion: '1.5.3',
+      appVersion: '1.5.4',
       dataDir: 'C:/VSG-CreateWelt',
       gameDir: 'C:/VSG-CreateWelt/instances/CreateWelt/game',
       totalRamMb: 16384,

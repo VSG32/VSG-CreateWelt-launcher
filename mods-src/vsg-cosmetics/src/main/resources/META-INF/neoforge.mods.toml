@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="vsgcosmetics"
-version="1.0.1"
+version="1.0.2"
 displayName="VSG Cosmetics"
 authors="VSG"
 description="Client-only cosmetic items (halos, wings, hats, auras) for VSG-CreateWelt. Other players see them only if they also use the launcher/mod."

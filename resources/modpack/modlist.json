@@ -1,6 +1,6 @@
 {
   "name": "CreateWelt",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "minecraft": "1.21.1",
   "loader": "neoforge",
   "mods": [
@@ -517,11 +517,11 @@
       "enabled": true
     },
     {
-      "filename": "vsg-cosmetics-1.0.1.jar",
-      "sha1": "700f4048c94fdf63e239b80225af96580ca4f8e9",
-      "size": 13980,
+      "filename": "vsg-cosmetics-1.0.2.jar",
+      "sha1": "611d578446b9936455010d8df2e71965a75b9c5d",
+      "size": 26774,
       "source": "bundled",
-      "title": "vsg-cosmetics-1.0.1",
+      "title": "vsg-cosmetics-1.0.2",
       "enabled": true
     },
     {
@@ -541,5 +541,5 @@
       "enabled": true
     }
   ],
-  "pack_version": "1.1.1"
+  "pack_version": "1.1.2"
 }

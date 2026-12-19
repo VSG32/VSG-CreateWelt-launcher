@@ -17,7 +17,7 @@ test('changelog.json содержит все выпущенные версии �
   const sorted = sortReleases(changelog.releases);
   assert.deepEqual(
     sorted.map((r) => r.version),
-    ['1.0.0', '1.1.0', '1.1.1', '1.2.0', '1.3.0', '1.3.1', '1.4.0', '1.5.0', '1.5.1', '1.5.2', '1.5.3']
+    ['1.0.0', '1.1.0', '1.1.1', '1.2.0', '1.3.0', '1.3.1', '1.4.0', '1.5.0', '1.5.1', '1.5.2', '1.5.3', '1.5.4']
   );
   for (const release of sorted) {
     assert.match(release.date, /^\d{4}-\d{2}-\d{2}$/);
@@ -49,34 +49,34 @@ test('попап «Что нового» показывается при сме�
   const { shouldShowWhatsNew } = await load();
   const releases = changelog.releases;
 
-  const firstRun = shouldShowWhatsNew({ currentVersion: '1.5.3', lastSeenVersion: '', releases });
+  const firstRun = shouldShowWhatsNew({ currentVersion: '1.5.4', lastSeenVersion: '', releases });
   assert.equal(firstRun.show, true);
-  assert.equal(firstRun.release.version, '1.5.3');
+  assert.equal(firstRun.release.version, '1.5.4');
 
-  const afterUpdate = shouldShowWhatsNew({ currentVersion: '1.5.3', lastSeenVersion: '1.5.2', releases });
+  const afterUpdate = shouldShowWhatsNew({ currentVersion: '1.5.4', lastSeenVersion: '1.5.3', releases });
   assert.equal(afterUpdate.show, true);
-  assert.equal(afterUpdate.release.version, '1.5.3');
+  assert.equal(afterUpdate.release.version, '1.5.4');
 
-  const alreadyAccepted = shouldShowWhatsNew({ currentVersion: '1.5.3', lastSeenVersion: '1.5.3', releases });
+  const alreadyAccepted = shouldShowWhatsNew({ currentVersion: '1.5.4', lastSeenVersion: '1.5.4', releases });
   assert.equal(alreadyAccepted.show, false);
-  assert.equal(alreadyAccepted.release.version, '1.5.3');
+  assert.equal(alreadyAccepted.release.version, '1.5.4');
 });
 
 test('после «Принять» lastSeenVersion сохраняется в настройках', async () => {
   const { markSeenPatch, hasUnreadUpdates } = await load();
-  const patch = markSeenPatch('v1.5.3');
-  assert.deepEqual(patch, { updates: { lastSeenVersion: '1.5.3' } });
+  const patch = markSeenPatch('v1.5.4');
+  assert.deepEqual(patch, { updates: { lastSeenVersion: '1.5.4' } });
 
   const saved = deepMerge(DEFAULT_SETTINGS, patch);
-  assert.equal(saved.updates.lastSeenVersion, '1.5.3');
+  assert.equal(saved.updates.lastSeenVersion, '1.5.4');
   assert.equal(hasUnreadUpdates(changelog.releases, saved.updates.lastSeenVersion), false);
   assert.equal(hasUnreadUpdates(changelog.releases, '1.3.1'), true);
 });
 
 test('latestRelease и findRelease работают с версией из app.getVersion', async () => {
   const { latestRelease, findRelease, compareVersions } = await load();
-  assert.equal(latestRelease(changelog.releases).version, '1.5.3');
+  assert.equal(latestRelease(changelog.releases).version, '1.5.4');
   assert.equal(findRelease(changelog.releases, 'v1.3.1').title.includes('Iris'), true);
-  assert.equal(compareVersions('1.5.3', '1.5.2'), 1);
-  assert.equal(compareVersions('1.5.3', '1.5.3'), 0);
+  assert.equal(compareVersions('1.5.4', '1.5.3'), 1);
+  assert.equal(compareVersions('1.5.4', '1.5.4'), 0);
 });
