@@ -56,7 +56,7 @@ test('Косметика: каталог, лимит и фильтрация н�
   assert.ok(COSMETICS.length >= 6 && COSMETICS.length <= 10);
   assert.equal(getCosmetic('halo_cyan').slot, 'halo');
   const normalized = normalizeCosmetics(['halo_cyan', 'bad_id', 'wings_cyan', 'halo_emerald', 'wings_void', 'aura_cyan']);
-  assert.equal(normalized.length, MAX_COSMETICS);
-  assert.deepEqual(normalized, ['halo_cyan', 'wings_cyan', 'halo_emerald']);
+  assert.equal(MAX_COSMETICS, 4);
+  assert.deepEqual(normalized, ['halo_cyan', 'wings_cyan', 'aura_cyan']);
   assert.deepEqual(normalizeCosmetics('not-array'), []);
 });

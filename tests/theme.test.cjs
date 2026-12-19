@@ -52,3 +52,16 @@ test('v1.5.1: 3D-превью скина и косметики подключе�
   assert.match(component, /createHalo|createWings|createHat|createAura/);
   assert.ok(pkg.dependencies.skinview3d);
 });
+test('v1.5.2: официальный Стив 64×64 вместо процедурной заглушки', () => {
+  const skinPath = path.join(root, 'src', 'renderer', 'src', 'assets', 'default-skin.png');
+  const bytes = fs.readFileSync(skinPath);
+  assert.equal(bytes.readUInt32BE(16), 64);
+  assert.equal(bytes.readUInt32BE(20), 64);
+  assert.equal(fs.existsSync(path.join(root, 'scripts', 'make-default-skin.mjs')), false);
+  const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
+  assert.match(component, /from '\.\.\/assets\/default-skin\.png'/);
+  assert.match(component, /ExtrudeGeometry/);
+  assert.match(component, /PCFSoftShadowMap/);
+  assert.match(component, /CylinderGeometry/);
+  assert.match(component, /skin3d-shell/);
+});

@@ -2625,7 +2625,7 @@ button:active,
 /* ===== v1.5.1 3D skin/cosmetics preview ===== */
 .skin3d-shell {
   position: relative;
-  height: 360px;
+  height: 420px;
   border-radius: 13px;
   border: 1px solid var(--line);
   background: radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.1), transparent 62%), #0b0e14;
@@ -2655,7 +2655,7 @@ button:active,
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 360px;
+  height: 420px;
   border-radius: 13px;
   border: 1px solid var(--line);
   background: #0b0e14;
@@ -2667,7 +2667,17 @@ button:active,
   image-rendering: pixelated;
 }
 .skin-viewer {
-  height: 360px;
+  height: 420px;
+}
+.style-workbench {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.style-preview {
+  position: sticky;
+  top: 0;
 }
 .cosmetics-layout {
   display: grid;
@@ -2680,10 +2690,12 @@ button:active,
   top: 0;
 }
 @media (max-width: 1100px) {
-  .cosmetics-layout {
+  .cosmetics-layout,
+  .style-workbench {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cosmetics-preview {
+  .cosmetics-preview,
+  .style-preview {
     position: static;
   }
 }

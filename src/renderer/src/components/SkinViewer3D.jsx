@@ -34,7 +34,7 @@ function createHalo(color, outer) {
   );
   glow.rotation.x = Math.PI / 2;
   group.add(glow);
-  group.position.set(0, 10.6, 0);
+  group.position.set(0, 17.6, 0);
   return group;
 }
 
@@ -44,23 +44,44 @@ function createWings(color, outer) {
   for (const side of [-1, 1]) {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0);
-    shape.lineTo(side * 3.5, 1.5);
-    shape.lineTo(side * 6.4, 5.8);
-    shape.lineTo(side * 4.0, 7.2);
-    shape.lineTo(side * 1.2, 5.2);
-    shape.lineTo(0, 2.2);
+    shape.lineTo(side * 2.4, 1.8);
+    shape.lineTo(side * 4.4, 2.6);
+    shape.lineTo(side * 6.6, 6.6);
+    shape.lineTo(side * 4.6, 7.4);
+    shape.lineTo(side * 3.0, 5.8);
+    shape.lineTo(side * 1.5, 6.6);
+    shape.lineTo(side * 0.7, 4.3);
+    shape.lineTo(0, 2.1);
     shape.closePath();
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.42,
+      bevelEnabled: true,
+      bevelSize: 0.08,
+      bevelThickness: 0.08,
+      bevelSegments: 1,
+      steps: 1,
+      curveSegments: 4
+    });
     const mesh = new THREE.Mesh(
-      new THREE.ShapeGeometry(shape),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.66, side: THREE.DoubleSide, depthWrite: false })
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: outer,
+        emissiveIntensity: 0.35,
+        metalness: 0.15,
+        roughness: 0.55,
+        transparent: true,
+        opacity: 0.8,
+        side: THREE.DoubleSide
+      })
     );
-    mesh.position.set(side * 1.2, -2.2, 2.6);
-    mesh.rotation.y = side * 0.28;
+    mesh.position.set(side * 1.2, 3.8, -2.6);
+    mesh.rotation.y = Math.PI + side * 0.25;
     mesh.userData.side = side;
     group.add(mesh);
     const edge = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(shape.getPoints()),
-      new THREE.LineBasicMaterial({ color: outer, transparent: true, opacity: 0.9 })
+      new THREE.LineBasicMaterial({ color: outer, transparent: true, opacity: 0.85 })
     );
     edge.position.copy(mesh.position);
     edge.rotation.copy(mesh.rotation);
@@ -85,7 +106,7 @@ function createHat(color, outer) {
   rim.rotation.x = Math.PI / 2;
   rim.position.y = -1.2;
   group.add(rim);
-  group.position.set(0, 10.7, 0);
+  group.position.set(0, 17.8, 0);
   group.rotation.y = Math.PI / 8;
   return group;
 }
@@ -105,7 +126,7 @@ function createAura(color, outer) {
   );
   glow.rotation.x = Math.PI / 2;
   group.add(glow);
-  group.position.y = -24.2;
+  group.position.y = -15.85;
   return group;
 }
 
@@ -157,13 +178,70 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
       return undefined;
     }
     viewerRef.current = viewer;
+    if (typeof window !== 'undefined') window.__VSG_SKIN_VIEWER__ = viewer;
     viewer.autoRotate = true;
     viewer.autoRotateSpeed = 0.55;
     viewer.controls.enablePan = false;
     viewer.controls.minDistance = 18;
     viewer.controls.maxDistance = 90;
+    viewer.controls.target.set(0, 0, 0);
+    viewer.controls.update();
     viewer.cameraLight.intensity = 0.55;
     viewer.globalLight.intensity = 2.6;
+    viewer.zoom = 0.85;
+    viewer.renderer.shadowMap.enabled = true;
+    viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const decor = new THREE.Group();
+    const podium = new THREE.Mesh(
+      new THREE.CylinderGeometry(9.6, 10.8, 1.4, 48),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88, metalness: 0.16 })
+    );
+    podium.position.y = -16.7;
+    podium.receiveShadow = true;
+    decor.add(podium);
+
+    const podiumRim = new THREE.Mesh(
+      new THREE.TorusGeometry(9.7, 0.16, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    podiumRim.rotation.x = Math.PI / 2;
+    podiumRim.position.y = -15.9;
+    decor.add(podiumRim);
+
+    const contact = new THREE.Mesh(
+      new THREE.CircleGeometry(7.8, 48),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = -15.88;
+    decor.add(contact);
+    viewer.scene.add(decor);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 1.15, 90, 2);
+    rimLight.position.set(-18, 22, -26);
+    viewer.scene.add(rimLight);
+    const fillLight = new THREE.PointLight(0x6366f1, 0.7, 80, 2);
+    fillLight.position.set(24, 8, 18);
+    viewer.scene.add(fillLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(18, 44, 28);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(512, 512);
+    keyLight.shadow.camera.left = -24;
+    keyLight.shadow.camera.right = 24;
+    keyLight.shadow.camera.top = 24;
+    keyLight.shadow.camera.bottom = -24;
+    viewer.scene.add(keyLight);
+
+    viewer.playerObject.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
     if (viewer.animation) {
       viewer.animation.speed = 0.55;
       viewer.animation.addAnimation((player, progress) => {
@@ -210,7 +288,11 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
       observer?.disconnect();
       cosmeticRootRef.current = null;
       viewerRef.current = null;
+      if (typeof window !== 'undefined' && window.__VSG_SKIN_VIEWER__ === viewer) delete window.__VSG_SKIN_VIEWER__;
       try {
+        viewer.scene.remove(decor, rimLight, fillLight, keyLight);
+        disposeObject(decor);
+        if (keyLight.shadow?.map) keyLight.shadow.map.dispose();
         viewer.dispose();
       } catch {
         // ignore disposal errors

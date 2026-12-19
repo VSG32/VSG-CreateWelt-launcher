@@ -120,11 +120,14 @@ export default function Style({ pushToast }) {
   function toggleCosmetic(id) {
     setSelected((current) => {
       if (current.includes(id)) return current.filter((item) => item !== id);
-      if (current.length >= maxCosmetics) {
+      const item = catalog.find((entry) => entry.id === id);
+      if (!item) return current;
+      const withoutSlot = current.filter((entryId) => catalog.find((entry) => entry.id === entryId)?.slot !== item.slot);
+      if (withoutSlot.length >= maxCosmetics) {
         pushToast?.(`Можно выбрать не больше ${maxCosmetics} предметов`, 'info');
         return current;
       }
-      return [...current, id];
+      return [...withoutSlot, id];
     });
   }
 
@@ -216,18 +219,18 @@ export default function Style({ pushToast }) {
         <div className="cat-tabs-hint">VSG</div>
       </div>
 
-      {tab === 'skin' ? (
-        <div className="grid grid-cols-[340px_1fr] gap-5">
-          <section className="glass p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Shirt size={16} className="text-cw-accent-soft" />
-              <div className="section-title !text-[15px]">Предпросмотр</div>
+      <div className="style-workbench" style={{ display: (tab === 'skin' || tab === 'cosmetics') ? undefined : 'none' }}>
+          <section className="glass p-4 style-preview">
+            <div className="flex items-center gap-2 mb-2">
+              {tab === 'skin' ? <Shirt size={16} className="text-cw-accent-soft" /> : <Sparkles size={16} className="text-cw-accent-soft" />}
+              <div className="section-title !text-[15px]">{tab === 'skin' ? 'Предпросмотр' : 'Живое превью'}</div>
+              <span className="chip ml-auto"><Check size={12} /> 3D</span>
             </div>
             <SkinViewer3D
               skin={previewSkin}
               cape={previewCape}
               model={model}
-              cosmetics={[]}
+              cosmetics={tab === 'cosmetics' ? selected : []}
               className="skin-viewer"
             />
             <div className="mt-3 flex items-center justify-between text-[10px] text-cw-muted">
@@ -236,109 +239,99 @@ export default function Style({ pushToast }) {
                 {skins?.applied ? 'Применён в игре' : 'Не применён'}
               </span>
             </div>
+            <div className="mt-1 text-[9px] leading-relaxed text-cw-muted">
+              {tab === 'skin'
+                ? 'Скин и плащ применяются сразу после сохранения.'
+                : 'Косметика обновляется в превью сразу, до нажатия «Сохранить».'}
+            </div>
           </section>
 
-          <section className="glass p-5 space-y-4">
-            <div>
-              <div className="label">Модель скина</div>
-              <div className="acct-segs">
-                <button type="button" className={`acct-seg ${model === 'classic' ? 'on' : ''}`} onClick={() => setModel('classic')}>Classic (4px)</button>
-                <button type="button" className={`acct-seg ${model === 'slim' ? 'on' : ''}`} onClick={() => setModel('slim')}>Slim (3px)</button>
+          {tab === 'skin' ? (
+            <section className="glass p-5 space-y-4 min-w-0">
+              <div>
+                <div className="label">Модель скина</div>
+                <div className="acct-segs">
+                  <button type="button" className={`acct-seg ${model === 'classic' ? 'on' : ''}`} onClick={() => setModel('classic')}>Classic (4px)</button>
+                  <button type="button" className={`acct-seg ${model === 'slim' ? 'on' : ''}`} onClick={() => setModel('slim')}>Slim (3px)</button>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" className="btn btn-ghost" onClick={() => skinInput.current?.click()}>
-                <Upload size={14} /> Загрузить скин
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => capeInput.current?.click()}>
-                <Upload size={14} /> Загрузить плащ
-              </button>
-              <input ref={skinInput} type="file" accept="image/png" className="hidden" onChange={(e) => pickFile(e, 'skin')} />
-              <input ref={capeInput} type="file" accept="image/png" className="hidden" onChange={(e) => pickFile(e, 'cape')} />
-            </div>
-
-            <div className="acct-note">
-              PNG 64×64 или 64×32, до 2 МБ. Скин по нику сохраняется в
-              <span className="font-mono"> CustomSkinLoader/LocalSkin</span> и подхватывается модом CustomSkinLoader.
-              Если skin-endpoint недоступен — скин останется локальным для вашего клиента.
-            </div>
-
-            <div>
-              <label className="label">Skin-endpoint (CustomSkinAPI)</label>
-              <div className="input font-mono !text-[10px] url-input !py-2">{skins?.endpoint || 'не задан'}</div>
-              <div className="mt-1 text-[9px] text-cw-muted">Endpoint настраивается в Настройках. Он нужен, чтобы скин видели игроки без лаунчера.</div>
-            </div>
-
-            <div className="flex gap-2 justify-end">
-              <button type="button" className="btn btn-ghost" onClick={resetSkin} disabled={busy === 'reset'}>
-                {busy === 'reset' ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Сбросить
-              </button>
-              <button type="button" className="btn btn-primary" onClick={saveSkin} disabled={busy === 'skin' || !skins?.nick}>
-                {busy === 'skin' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Сохранить и применить
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
-
-      {tab === 'cosmetics' ? (
-        <div className="cosmetics-layout">
-          <section className="glass p-4 cosmetics-preview">
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles size={16} className="text-cw-accent-soft" />
-              <div className="section-title !text-[15px]">Живое превью</div>
-              <span className="chip ml-auto"><Check size={12} /> live</span>
-            </div>
-            <SkinViewer3D skin={previewSkin} cape={previewCape} model={model} cosmetics={selected} className="skin-viewer" />
-            <div className="mt-2 text-[9px] leading-relaxed text-cw-muted">
-              Косметика накладывается на голову, спину и ноги так же, как её рендерит VSG-Cosmetics в игре.
-            </div>
-          </section>
-
-          <div className="space-y-4 min-w-0">
-            <section className="glass p-4 flex items-center gap-3">
-              <div className="updates-toolbar-icon"><Sparkles size={16} /></div>
-              <div className="min-w-0 flex-1">
-                <div className="updates-toolbar-title">Косметика видна только игрокам с лаунчером и модом VSG-Cosmetics</div>
-                <div className="updates-toolbar-sub">Мод рендерит предметы по UUID/нику из локального конфига или HTTP-endpoint.</div>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" className="btn btn-ghost" onClick={() => skinInput.current?.click()}>
+                  <Upload size={14} /> Загрузить скин
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => capeInput.current?.click()}>
+                  <Upload size={14} /> Загрузить плащ
+                </button>
+                <input ref={skinInput} type="file" accept="image/png" className="hidden" onChange={(e) => pickFile(e, 'skin')} />
+                <input ref={capeInput} type="file" accept="image/png" className="hidden" onChange={(e) => pickFile(e, 'cape')} />
               </div>
-              <button type="button" className={`toggle ${cosmeticEnabled ? 'on' : ''}`} onClick={toggleCosmeticsEnabled} aria-label="Косметика" />
+
+              <div className="acct-note">
+                PNG 64×64 или 64×32, до 2 МБ. Скин по нику сохраняется в
+                <span className="font-mono"> CustomSkinLoader/LocalSkin</span> и подхватывается модом CustomSkinLoader.
+                Если skin-endpoint недоступен — скин останется локальным для вашего клиента.
+              </div>
+
+              <div>
+                <label className="label">Skin-endpoint (CustomSkinAPI)</label>
+                <div className="input font-mono !text-[10px] url-input !py-2">{skins?.endpoint || 'не задан'}</div>
+                <div className="mt-1 text-[9px] text-cw-muted">Endpoint настраивается в Настройках. Он нужен, чтобы скин видели игроки без лаунчера.</div>
+              </div>
+
+              <div className="flex gap-2 justify-end flex-wrap">
+                <button type="button" className="btn btn-ghost" onClick={resetSkin} disabled={busy === 'reset'}>
+                  {busy === 'reset' ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Сбросить
+                </button>
+                <button type="button" className="btn btn-primary" onClick={saveSkin} disabled={busy === 'skin' || !skins?.nick}>
+                  {busy === 'skin' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Сохранить и применить
+                </button>
+              </div>
             </section>
+          ) : (
+            <div className="space-y-4 min-w-0">
+              <section className="glass p-4 flex items-center gap-3">
+                <div className="updates-toolbar-icon"><Sparkles size={16} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="updates-toolbar-title">Косметика видна только игрокам с лаунчером и модом VSG-Cosmetics</div>
+                  <div className="updates-toolbar-sub">Мод рендерит предметы по UUID/нику из локального конфига или HTTP-endpoint.</div>
+                </div>
+                <button type="button" className={`toggle ${cosmeticEnabled ? 'on' : ''}`} onClick={toggleCosmeticsEnabled} aria-label="Косметика" />
+              </section>
 
-            <div className="cosmetic-grid">
-              {catalog.map((item) => {
-                const Icon = ICONS[item.slot] || Sparkles;
-                const active = selectedSet.has(item.id);
-                return (
-                  <button key={item.id} type="button" className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
-                    <div className="cosmetic-swatch" style={{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }}>
-                      <Icon size={20} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="cosmetic-name">{item.name}</div>
-                      <div className="cosmetic-desc">{item.description}</div>
-                    </div>
-                    {active ? <Check size={14} className="ml-auto text-emerald-400 shrink-0" /> : null}
+              <div className="cosmetic-grid">
+                {catalog.map((item) => {
+                  const Icon = ICONS[item.slot] || Sparkles;
+                  const active = selectedSet.has(item.id);
+                  return (
+                    <button key={item.id} type="button" className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
+                      <div className="cosmetic-swatch" style={{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }}>
+                        <Icon size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="cosmetic-name">{item.name}</div>
+                        <div className="cosmetic-desc">{item.description}</div>
+                      </div>
+                      {active ? <Check size={14} className="ml-auto text-emerald-400 shrink-0" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 justify-between flex-wrap">
+                <div className="text-[10px] text-cw-muted">Выбрано {selected.length} / {maxCosmetics} · синхронизировано профилей: {cosmetics?.synced ?? 0}</div>
+                <div className="flex gap-2">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => vsg.shell.open('cosmetics')}>
+                    <FolderOpen size={13} /> Папка
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2 justify-between flex-wrap">
-              <div className="text-[10px] text-cw-muted">Выбрано {selected.length} / {maxCosmetics} · синхронизировано профилей: {cosmetics?.synced ?? 0}</div>
-              <div className="flex gap-2">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => vsg.shell.open('cosmetics')}>
-                  <FolderOpen size={13} /> Папка
-                </button>
-                <button type="button" className="btn btn-primary btn-sm" onClick={saveCosmetics} disabled={busy === 'cosmetics' || !skins?.nick}>
-                  {busy === 'cosmetics' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Сохранить
-                </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={saveCosmetics} disabled={busy === 'cosmetics' || !skins?.nick}>
+                    {busy === 'cosmetics' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Сохранить
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      ) : null}
 
       {tab === 'shaders' ? (
         <div className="grid grid-cols-[1.1fr_1fr] gap-5">

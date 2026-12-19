@@ -65,7 +65,7 @@ export const COSMETICS = [
   }
 ];
 
-export const MAX_COSMETICS = 3;
+export const MAX_COSMETICS = 4;
 
 export function getCosmetic(id) {
   return COSMETICS.find((item) => item.id === id) || null;
@@ -73,10 +73,13 @@ export function getCosmetic(id) {
 
 export function normalizeCosmetics(values) {
   const out = [];
+  const slots = new Set();
   for (const value of Array.isArray(values) ? values : []) {
     if (typeof value !== 'string') continue;
-    if (!getCosmetic(value)) continue;
-    if (out.includes(value)) continue;
+    const cosmetic = getCosmetic(value);
+    if (!cosmetic) continue;
+    if (slots.has(cosmetic.slot)) continue;
+    slots.add(cosmetic.slot);
     out.push(value);
     if (out.length >= MAX_COSMETICS) break;
   }
