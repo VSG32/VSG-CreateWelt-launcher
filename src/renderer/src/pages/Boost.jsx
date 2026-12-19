@@ -8,9 +8,9 @@ import { vsg } from '../lib/bridge';
 import Modal from '../components/Modal';
 
 const PRESET_META = [
-  { id: 'maxfps', label: 'boost.maxfps', desc: 'boost.maxfpsDesc', icon: Gauge, accent: 'from-cyan-400 to-blue-500' },
-  { id: 'balanced', label: 'boost.balanced', desc: 'boost.balancedDesc', icon: Zap, accent: 'from-violet-400 to-fuchsia-500' },
-  { id: 'quality', label: 'boost.quality', desc: 'boost.qualityDesc', icon: Sparkles, accent: 'from-fuchsia-400 to-rose-400' },
+  { id: 'maxfps', label: 'boost.maxfps', desc: 'boost.maxfpsDesc', icon: Gauge, accent: 'from-cw-accent-soft to-cw-accent-strong' },
+  { id: 'balanced', label: 'boost.balanced', desc: 'boost.balancedDesc', icon: Zap, accent: 'from-cw-accent to-cw-pink' },
+  { id: 'quality', label: 'boost.quality', desc: 'boost.qualityDesc', icon: Sparkles, accent: 'from-cw-accent-soft to-emerald-500' },
   { id: 'off', label: 'boost.off', desc: 'boost.offDesc', icon: EyeOff, accent: 'from-slate-500 to-slate-700' }
 ];
 

@@ -9,7 +9,7 @@ const { getJson, getText, download, fetchWithRetry } = require('./http');
 const { requiredSecurityValid } = require('./defaults');
 const logger = require('./logger');
 
-const RESOURCE_FILES = ['VSG-Anticheat.exe', 'VSG-Anticheat.exe.sig', 'anticheat.json', 'blocklist.json', 'blocklist.json.sig'];
+const RESOURCE_FILES = ['VSG-Anticheat.exe', 'VSG-Anticheat.exe.sig', 'anticheat.json', 'blocklist.json', 'blocklist.json.sig', 'whitelist.json'];
 
 class AnticheatError extends Error {
   constructor(code, message) {
@@ -278,10 +278,24 @@ async function selfTest() {
 }
 
 function loadWhitelist() {
-  const data = readJson(paths.whitelist, { entries: [] });
-  if (!data || !Array.isArray(data.entries)) return { entries: [] };
-  const entries = data.entries.filter((e) => e && e.confirmed === true && (e.sha256 || e.filename));
-  return { entries, signaturePresent: Boolean(data.signature) };
+  const files = [path.join(resourceAnticheatDir(), 'whitelist.json'), paths.whitelist];
+  const merged = [];
+  const seen = new Set();
+  let signaturePresent = false;
+  for (const file of files) {
+    const data = readJson(file, { entries: [] });
+    if (!data || !Array.isArray(data.entries)) continue;
+    if (data.signature) signaturePresent = true;
+    for (const entry of data.entries) {
+      if (!entry || entry.confirmed !== true) continue;
+      if (!entry.sha256 && !entry.filename && !entry.modid) continue;
+      const key = `${entry.sha256 || ''}|${entry.filename || ''}|${entry.modid || ''}`.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(entry);
+    }
+  }
+  return { entries: merged, signaturePresent };
 }
 
 async function scanMods({ onProgress } = {}) {

@@ -4,19 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        'cw-bg': '#0C0E12',
-        'cw-deep': '#111419',
-        'cw-surface': '#161A21',
-        'cw-surface-2': '#1B2028',
-        'cw-primary': '#C8965A',
+        'cw-bg': '#0B0E14',
+        'cw-deep': '#11151D',
+        'cw-surface': '#171C26',
+        'cw-surface-2': '#1D2430',
+        'cw-primary': '#22D3EE',
         'cw-blue': '#8FA6B8',
-        'cw-secondary': '#C8965A',
-        'cw-accent': '#C8965A',
-        'cw-accent-soft': '#E0B77E',
-        'cw-accent-strong': '#A97842',
-        'cw-pink': '#B9854A',
-        'cw-text': '#E8E9EC',
-        'cw-muted': '#9AA0A6',
+        'cw-secondary': '#38BDF8',
+        'cw-accent': '#22D3EE',
+        'cw-accent-soft': '#67E8F9',
+        'cw-accent-strong': '#38BDF8',
+        'cw-pink': '#6366F1',
+        'cw-text': '#F1F5F9',
+        'cw-muted': '#94A3B8',
         'cw-border': 'rgba(255, 255, 255, 0.08)'
       },
       fontFamily: {
@@ -25,8 +25,8 @@ export default {
         mono: ['JetBrains Mono', 'Cascadia Mono', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glow: '0 10px 28px rgba(200, 150, 90, 0.16)',
-        'glow-sm': '0 6px 16px rgba(200, 150, 90, 0.12)',
+        glow: '0 10px 28px rgba(34, 211, 238, 0.16)',
+        'glow-sm': '0 6px 16px rgba(56, 189, 248, 0.12)',
         panel: '0 18px 44px rgba(0, 0, 0, 0.34)'
       }
     }

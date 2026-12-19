@@ -32,7 +32,9 @@ const paths = {
   logs: path.join(DATA_DIR, 'logs'),
   launcherLog: path.join(DATA_DIR, 'logs', 'launcher.log'),
   errorLog: path.join(DATA_DIR, 'logs', 'error.log'),
-  apiCache: path.join(DATA_DIR, 'cache', 'api')
+  apiCache: path.join(DATA_DIR, 'cache', 'api'),
+  skins: path.join(DATA_DIR, 'skins'),
+  cosmetics: path.join(DATA_DIR, 'cosmetics')
 };
 
 function resourcesDir() {
@@ -69,6 +71,8 @@ function ensureAllDirs() {
     paths.quarantine,
     paths.logs,
     paths.apiCache,
+    paths.skins,
+    paths.cosmetics,
     path.join(gameDir(), 'mods'),
     path.join(gameDir(), 'config'),
     path.join(gameDir(), 'defaultconfigs')

@@ -12,6 +12,7 @@ import WhatsNewModal from './components/WhatsNewModal';
 import Home from './pages/Home';
 import Mods from './pages/Mods';
 import Boost from './pages/Boost';
+import Style from './pages/Style';
 import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import { vsg } from './lib/bridge';
@@ -343,6 +344,7 @@ export default function App() {
             <Mods state={appState} onRefresh={refresh} pushToast={pushToast} onGoSettings={() => setTab('settings')} />
           ) : null}
           {tab === 'boost' ? <Boost state={appState} onRefresh={refresh} pushToast={pushToast} /> : null}
+          {tab === 'style' ? <Style pushToast={pushToast} /> : null}
           {tab === 'updates' ? <Updates releases={releases} appVersion={appState.appVersion} /> : null}
           {tab === 'settings' ? (
             <Settings

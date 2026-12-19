@@ -8,6 +8,7 @@ import { t } from '../lib/i18n';
 import { vsg } from '../lib/bridge';
 import { formatBytes } from '../lib/format';
 import AccountHud from '../components/AccountHud';
+import { clampRamMb, effectiveRamMb, memoryPatch } from '@shared/ram.mjs';
 
 function StatPill({ icon: Icon, label, value, color = 'text-cyan-300' }) {
   return (
@@ -34,11 +35,11 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
   function persistMemory(nextRam, nextAuto) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      vsg.saveSettings({ memory: { ramMb: nextRam, auto: nextAuto } }).then(() => onRefresh?.());
+      vsg.saveSettings(memoryPatch({ auto: nextAuto, ramMb: nextRam, totalRamMb: state.totalRamMb })).then(() => onRefresh?.());
     }, 300);
   }
 
-  const effectiveRam = autoRam ? Math.min(12288, Math.floor((state.totalRamMb || 16384) * 0.6)) : ram;
+  const effectiveRam = effectiveRamMb({ auto: autoRam, ramMb: ram }, state.totalRamMb);
   const launching = playState?.active;
   const running = playState?.running || state.gameRunning;
   const onboarded = [Boolean(account), Boolean(settings.installed), Boolean(settings.boost?.askApplied), running].filter(Boolean).length;
@@ -120,7 +121,7 @@ export default function Home({ state, server, anticheat, playState, onPlay, onAc
               value={autoRam ? effectiveRam : ram}
               disabled={autoRam}
               onChange={(e) => {
-                const v = Number(e.target.value);
+                const v = clampRamMb(Number(e.target.value));
                 setRam(v);
                 persistMemory(v, autoRam);
               }}

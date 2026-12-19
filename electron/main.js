@@ -23,7 +23,7 @@ function createWindow() {
     minHeight: 680,
     frame: false,
     show: false,
-    backgroundColor: '#06060f',
+    backgroundColor: '#0B0E14',
     title: 'VSG-CreateWelt',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {

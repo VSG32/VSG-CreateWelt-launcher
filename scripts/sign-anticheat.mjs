@@ -42,7 +42,7 @@ fs.mkdirSync(resourcesDir, { recursive: true });
 fs.copyFileSync(buildExe, path.join(resourcesDir, 'VSG-Anticheat.exe'));
 fs.writeFileSync(path.join(resourcesDir, 'VSG-Anticheat.exe.sig'), exe.sig, 'utf8');
 
-const version = process.env.VSG_ANTICHEAT_VERSION || '1.0.0';
+const version = process.env.VSG_ANTICHEAT_VERSION || '1.1.1';
 const manifest = {
   name: 'VSG-Anticheat',
   version,

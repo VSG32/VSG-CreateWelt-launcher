@@ -89,6 +89,28 @@ contextBridge.exposeInMainWorld('vsg', {
     updateBlocklist: (url) => ipcRenderer.invoke('ac:updateBlocklist', url)
   },
 
+  skins: {
+    state: () => ipcRenderer.invoke('skins:state'),
+    save: (payload) => ipcRenderer.invoke('skins:save', payload),
+    reset: () => ipcRenderer.invoke('skins:reset'),
+    upload: () => ipcRenderer.invoke('skins:upload'),
+    reapply: () => ipcRenderer.invoke('skins:reapply')
+  },
+
+  cosmetics: {
+    state: () => ipcRenderer.invoke('cosmetics:state'),
+    save: (payload) => ipcRenderer.invoke('cosmetics:save', payload),
+    setEnabled: (enabled) => ipcRenderer.invoke('cosmetics:setEnabled', enabled),
+    refresh: () => ipcRenderer.invoke('cosmetics:refresh')
+  },
+
+  shaders: {
+    state: () => ipcRenderer.invoke('shaders:state'),
+    setEnabled: (enabled) => ipcRenderer.invoke('shaders:setEnabled', enabled),
+    selectPack: (name) => ipcRenderer.invoke('shaders:selectPack', name),
+    refresh: () => ipcRenderer.invoke('shaders:refresh')
+  },
+
   dialog: {
     gameDir: () => ipcRenderer.invoke('dialog:gameDir'),
     java: () => ipcRenderer.invoke('dialog:java')

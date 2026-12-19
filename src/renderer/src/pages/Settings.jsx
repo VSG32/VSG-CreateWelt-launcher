@@ -3,10 +3,11 @@ import {
   UserRound, UserPlus, LogOut, Cpu, MemoryStick, FolderOpen, Server,
   KeyRound, ShieldCheck, ShieldAlert, RotateCcw, RefreshCw, DownloadCloud,
   HardDrive, FileText, Info, CheckCircle2, XCircle, Loader2, Monitor, Save,
-  Trash2, Wrench, Globe, Eye, EyeOff, Copy, Check
+  Trash2, Wrench, Globe, Eye, EyeOff, Copy, Check, Shirt
 } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { vsg } from '../lib/bridge';
+import { effectiveRamMb, memoryPatch } from '@shared/ram.mjs';
 import Modal from '../components/Modal';
 import Avatar from '../components/Avatar';
 
@@ -37,6 +38,7 @@ function Row({ label, hint, children }) {
 
 export default function Settings({ state, anticheat, onRefresh, onAccount, onRestoreAnticheat, pushToast }) {
   const s = state.settings;
+  const effectiveRam = effectiveRamMb(s.memory, state.totalRamMb);
   const [jvm, setJvm] = useState(s.java.jvmArgs || '');
   const [host, setHost] = useState(s.server.host);
   const [port, setPort] = useState(s.server.port);
@@ -48,6 +50,8 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   const [updateUrl, setUpdateUrl] = useState(s.update.url || '');
   const [blocklistUrl, setBlocklistUrl] = useState(s.anticheat?.blocklistUrl || '');
   const [acUpdateUrl, setAcUpdateUrl] = useState(s.anticheat?.updateUrl || '');
+  const [skinEndpoint, setSkinEndpoint] = useState(s.skins?.endpoint || '');
+  const [cosmeticsEndpoint, setCosmeticsEndpoint] = useState(s.cosmetics?.endpoint || '');
   const [blocklistBusy, setBlocklistBusy] = useState(false);
   const [verifyResult, setVerifyResult] = useState(null);
   const [verifying, setVerifying] = useState(false);
@@ -65,7 +69,9 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
     setUpdateUrl(s.update.url || '');
     setBlocklistUrl(s.anticheat?.blocklistUrl || '');
     setAcUpdateUrl(s.anticheat?.updateUrl || '');
-  }, [s.java.jvmArgs, s.server.host, s.server.port, s.mods.curseforgeApiKey, s.update.url, s.anticheat?.blocklistUrl, s.anticheat?.updateUrl]);
+    setSkinEndpoint(s.skins?.endpoint || '');
+    setCosmeticsEndpoint(s.cosmetics?.endpoint || '');
+  }, [s.java.jvmArgs, s.server.host, s.server.port, s.mods.curseforgeApiKey, s.update.url, s.anticheat?.blocklistUrl, s.anticheat?.updateUrl, s.skins?.endpoint, s.cosmetics?.endpoint]);
 
   async function save(patch, message = t('settings.saved')) {
     await vsg.saveSettings(patch);
@@ -273,7 +279,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
           </Section>
 
           <Section icon={MemoryStick} title={t('settings.performance')}>
-            <Row label={t('home.ram')} hint={`Всего на ПК: ${state.totalRamMb} МБ`}>
+            <Row label={t('home.ram')} hint={`Всего на ПК: ${state.totalRamMb} МБ${s.memory.auto ? ` · авто: ${effectiveRam} МБ` : ''}`}>
               <div className="flex items-center gap-2">
                 <input
                   className="input !w-28 !py-1.5 text-right font-mono"
@@ -281,15 +287,19 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
                   min={1024}
                   max={16384}
                   step={512}
-                  value={s.memory.ramMb}
-                  disabled={s.memory.auto}
-                  onChange={(e) => save({ memory: { ramMb: Number(e.target.value) } }, null)}
+                  value={s.memory.auto ? effectiveRam : s.memory.ramMb}
+                  readOnly={s.memory.auto}
+                  onChange={(e) => save(memoryPatch({ auto: false, ramMb: Number(e.target.value), totalRamMb: state.totalRamMb }), null)}
                 />
-                <span className="text-[10px] text-cw-muted">МБ</span>
+                <span className="text-[10px] text-cw-muted">{s.memory.auto ? 'Авто' : 'МБ'}</span>
               </div>
             </Row>
             <Row label={t('boost.autoRam')} hint={t('boost.autoRamDesc')}>
-              <button type="button" className={`toggle ${s.memory.auto ? 'on' : ''}`} onClick={() => save({ memory: { auto: !s.memory.auto } }, null)} />
+              <button
+                type="button"
+                className={`toggle ${s.memory.auto ? 'on' : ''}`}
+                onClick={() => save(memoryPatch({ auto: !s.memory.auto, ramMb: s.memory.ramMb, totalRamMb: state.totalRamMb }), null)}
+              />
             </Row>
             <div className="pt-3">
               <label className="label">{t('settings.jvmArgs')}</label>
@@ -396,12 +406,14 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
             </div>
             <div className="pt-3">
               <label className="label">URL blocklist (JSON + .sig)</label>
-              <input
-                className="input font-mono !text-[10px]"
+              <textarea
+                className="input font-mono !text-[10px] url-input"
+                rows={2}
                 value={blocklistUrl}
                 onChange={(e) => setBlocklistUrl(e.target.value)}
                 onBlur={() => save({ anticheat: { blocklistUrl: blocklistUrl.trim() } }, null)}
                 placeholder="https://…/blocklist.json"
+                spellCheck={false}
               />
               <button type="button" className="btn btn-ghost btn-sm w-full mt-2" onClick={updateBlocklist} disabled={blocklistBusy || !blocklistUrl.trim()}>
                 {blocklistBusy ? <Loader2 size={13} className="animate-spin" /> : <DownloadCloud size={13} />} Обновить blocklist
@@ -409,12 +421,14 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
             </div>
             <div className="pt-2">
               <label className="label">URL сервера обновлений античита</label>
-              <input
-                className="input font-mono !text-[10px]"
+              <textarea
+                className="input font-mono !text-[10px] url-input"
+                rows={2}
                 value={acUpdateUrl}
                 onChange={(e) => setAcUpdateUrl(e.target.value)}
                 onBlur={() => save({ anticheat: { updateUrl: acUpdateUrl.trim() } }, null)}
                 placeholder="https://…/anticheat.json"
+                spellCheck={false}
               />
               <div className="mt-1 text-[9px] text-cw-muted">Используется, если файлы античита в комплекте повреждены.</div>
             </div>
@@ -463,14 +477,47 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
             </div>
           </Section>
 
+          <Section icon={Shirt} title="Скин и косметика">
+            <label className="label">Skin-endpoint (CustomSkinAPI)</label>
+            <textarea
+              className="input font-mono !text-[10px] url-input"
+              rows={2}
+              value={skinEndpoint}
+              onChange={(e) => setSkinEndpoint(e.target.value)}
+              onBlur={() => save({ skins: { endpoint: skinEndpoint.trim() } }, null)}
+              placeholder="https://…/skins/"
+              spellCheck={false}
+            />
+            <div className="mt-1 text-[9px] text-cw-muted">
+              Нужен, чтобы скин по нику видели игроки без лаунчера. Если endpoint недоступен, скин применяется локально.
+            </div>
+            <div className="pt-3">
+              <label className="label">Cosmetics-endpoint (JSON)</label>
+              <textarea
+                className="input font-mono !text-[10px] url-input"
+                rows={2}
+                value={cosmeticsEndpoint}
+                onChange={(e) => setCosmeticsEndpoint(e.target.value)}
+                onBlur={() => save({ cosmetics: { endpoint: cosmeticsEndpoint.trim() } }, null)}
+                placeholder="https://…/cosmetics.json"
+                spellCheck={false}
+              />
+              <div className="mt-1 text-[9px] text-cw-muted">
+                Необязательно. Формат: <span className="font-mono">{'{"players":{"Nick":["halo_cyan"]}}'}</span>.
+              </div>
+            </div>
+          </Section>
+
           <Section icon={DownloadCloud} title={t('settings.updates')}>
             <label className="label">{t('settings.updateUrl')}</label>
-            <input
-              className="input font-mono !text-[10px]"
+            <textarea
+              className="input font-mono !text-[10px] url-input"
+              rows={2}
               value={updateUrl}
               onChange={(e) => setUpdateUrl(e.target.value)}
               onBlur={() => save({ update: { url: updateUrl.trim() } })}
               placeholder="https://…/launcher.json"
+              spellCheck={false}
             />
             <button type="button" className="btn btn-ghost btn-sm w-full mt-2" onClick={checkUpdates} disabled={checkingUpdate}>
               {checkingUpdate ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('settings.checkUpdates')}

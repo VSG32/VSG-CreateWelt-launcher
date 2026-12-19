@@ -31,6 +31,8 @@
 - Античит: Defender (проверка файла, SHA-256, Ed25519, self-test, challenge-response) + сканирование модов, удаление/карантин, отчёт, whitelist.
 - Настройки: ОЗУ, JVM-аргументы, Java, папка игры, сервер и порт, окно, CurseForge-ключ, обновление blocklist, проверка целостности, переустановка сборки.
 - Раздел «Обновления»: история версий из `changelog.json`, бейдж New и попап «Что нового» после обновления.
+- Раздел «Стиль»: загрузка скина/плаща (CustomSkinLoader), клиентская косметика VSG-Cosmetics и управление совместимыми шейдерами (Sable + Veil 4.6.0 + Sodium + Iris).
+- Палитра v1.5.0: холодный графит, циан/бирюза, кастомный SVG-курсор и микроанимации.
 - Логи: `%APPDATA%\VSG-CreateWelt\logs\launcher.log`, `error.log`, `game-<timestamp>.log`.
 
 ## FPS-буст: что реально применяется
@@ -96,7 +98,7 @@ npm run dev
 npm run dist
 ```
 
-Результат: `dist\VSG-CreateWelt-1.4.0-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.4.0-portable.exe` (portable).
+Результат: `dist\VSG-CreateWelt-1.5.0-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.5.0-portable.exe` (portable).
 
 `npm run dist` выполняет: подготовку ресурсов → сборку renderer → генерацию ключей (если их нет) → сборку и подпись античита → сборку updater.exe → electron-builder.
 
@@ -111,7 +113,8 @@ instances\CreateWelt\game\   папка игры: mods\, config\, options.txt, m
 runtime\jre21\           портативная Java 21
 cache\assets\            ассеты Minecraft (objects/indexes)
 cache\minecraft\         versions\, libraries\ (установка NeoForge)
-cache\natives\           распакованные нативы LWJGL
+cache
+atives\           распакованные нативы LWJGL
 cache\downloads\         временные загрузки (Java zip, установщик NeoForge)
 anticheat\               VSG-Anticheat.exe, подписи, blocklist, whitelist, quarantine\, отчёты
 logs\                    launcher.log, error.log, game-*.log

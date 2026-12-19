@@ -1,12 +1,12 @@
 import React from 'react';
 
 const GRADIENTS = [
-  'linear-gradient(135deg, #e0b77e, #a97842)',
-  'linear-gradient(135deg, #6fbfa0, #2f735e)',
-  'linear-gradient(135deg, #c99a4b, #7d5c26)',
-  'linear-gradient(135deg, #9fb0bd, #4d5d68)',
-  'linear-gradient(135deg, #d2a26a, #7a5330)',
-  'linear-gradient(135deg, #a99bb8, #5b4f69)'
+  'linear-gradient(135deg, #22d3ee, #6366f1)',
+  'linear-gradient(135deg, #10b981, #0ea5e9)',
+  'linear-gradient(135deg, #38bdf8, #4f46e5)',
+  'linear-gradient(135deg, #94a3b8, #334155)',
+  'linear-gradient(135deg, #22d3ee, #10b981)',
+  'linear-gradient(135deg, #6366f1, #38bdf8)'
 ];
 
 function hashNick(nick) {

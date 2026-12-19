@@ -15,9 +15,10 @@ internal static class Program
         "killaura", "kill_aura", "aimbot", "aim_assist", "triggerbot", "autoclicker",
         "xray", "x-ray", "fullbright", "nofall", "no_fall", "antiknockback",
         "nuker", "reachhack", "hitbox", "tracers", "nametags", "storageesp",
-        "baritone", "wurst", "meteor-client",
-        "meteorclient", "impactclient", "aristois", "rusherhack", "bleachhack",
-        "lambda-client", "konas", "pyroclient", "gamesense", "packet-crasher",
+        "baritone", "wurst", "wurstclient", "meteor-client", "meteorclient",
+        "impactclient", "futureclient", "aristois", "rusherhack", "bleachhack",
+        "lambda-client", "konas", "pyroclient", "gamesense", "liquidbounce",
+        "astolfo", "entropyclient", "sigma-client", "vape", "packet-crasher",
         "crashmod", "anticheat-bypass", "acbypass", "disabler"
     };
 
@@ -64,6 +65,8 @@ internal static class Program
         [JsonPropertyName("category")] public string Category { get; set; } = "";
         [JsonPropertyName("severity")] public string Severity { get; set; } = "";
         [JsonPropertyName("sha256")] public string Sha256 { get; set; } = "";
+        [JsonPropertyName("matchType")] public string MatchType { get; set; } = "";
+        [JsonPropertyName("matchValue")] public string MatchValue { get; set; } = "";
     }
 
     private sealed class Suspicious
@@ -76,7 +79,7 @@ internal static class Program
     private sealed class Report
     {
         [JsonPropertyName("tool")] public string Tool { get; set; } = "VSG-Anticheat";
-        [JsonPropertyName("version")] public string Version { get; set; } = "1.0.0";
+        [JsonPropertyName("version")] public string Version { get; set; } = "1.1.1";
         [JsonPropertyName("nonce")] public string Nonce { get; set; } = "";
         [JsonPropertyName("timestamp")] public string Timestamp { get; set; } = "";
         [JsonPropertyName("selfSha256")] public string SelfSha256 { get; set; } = "";
@@ -318,41 +321,73 @@ internal static class Program
                 var sha256 = HashFile(file, SHA256.Create);
                 var sha1 = HashFile(file, SHA1.Create);
 
+                var meta = ReadMetadata(file);
                 var wl = white.Entries.FirstOrDefault(w =>
                     w.Confirmed &&
                     ((!string.IsNullOrWhiteSpace(w.Sha256) && string.Equals(w.Sha256, sha256, StringComparison.OrdinalIgnoreCase)) ||
-                     (!string.IsNullOrWhiteSpace(w.Filename) && string.Equals(w.Filename, baseName, StringComparison.OrdinalIgnoreCase))));
+                     (!string.IsNullOrWhiteSpace(w.Filename) && string.Equals(w.Filename, baseName, StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(w.ModId) && meta.ModIds.Contains(w.ModId!))));
                 if (wl != null)
                 {
                     report.Whitelisted.Add(name);
                     continue;
                 }
-
-                var meta = ReadMetadata(file);
-                var match = block.Entries.FirstOrDefault(e =>
+                BlockEntry? match = null;
+                var matchType = "";
+                var matchValue = "";
+                var hashMatch = block.Entries.FirstOrDefault(e =>
                     (!string.IsNullOrWhiteSpace(e.Sha256) && string.Equals(e.Sha256, sha256, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrWhiteSpace(e.Sha1) && string.Equals(e.Sha1, sha1, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrWhiteSpace(e.Filename) && string.Equals(e.Filename, baseName, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrWhiteSpace(e.ModId) && meta.ModIds.Contains(e.ModId!)));
+                    (!string.IsNullOrWhiteSpace(e.Sha1) && string.Equals(e.Sha1, sha1, StringComparison.OrdinalIgnoreCase)));
+                if (hashMatch != null)
+                {
+                    match = hashMatch;
+                    matchType = "hash";
+                    matchValue = sha256;
+                }
+                else
+                {
+                    var nameMatch = block.Entries.FirstOrDefault(e =>
+                        !string.IsNullOrWhiteSpace(e.Filename) && string.Equals(e.Filename, baseName, StringComparison.OrdinalIgnoreCase));
+                    if (nameMatch != null)
+                    {
+                        match = nameMatch;
+                        matchType = "filename";
+                        matchValue = baseName;
+                    }
+                    else
+                    {
+                        var idMatch = block.Entries.FirstOrDefault(e =>
+                            !string.IsNullOrWhiteSpace(e.ModId) && meta.ModIds.Contains(e.ModId!));
+                        if (idMatch != null)
+                        {
+                            match = idMatch;
+                            matchType = "modid";
+                            matchValue = idMatch.ModId ?? "";
+                        }
+                    }
+                }
 
                 if (match != null)
                 {
-                    var severity = (match.Severity ?? "critical").ToLowerInvariant();
+                    var severity = (match.Severity ?? "warning").ToLowerInvariant();
                     var finding = new Finding
                     {
                         File = name,
                         Reason = match.Reason ?? match.Category ?? "cheat",
                         Category = match.Category ?? "",
                         Severity = severity,
-                        Sha256 = sha256
+                        Sha256 = sha256,
+                        MatchType = matchType,
+                        MatchValue = matchValue
                     };
-                    if (severity == "critical")
+                    // Критическое удаление — только при точном совпадении SHA-256/SHA-1.
+                    if (severity == "critical" && matchType == "hash")
                     {
                         try
                         {
                             File.Delete(file);
                             report.Removed.Add(finding);
-                            Log($"REMOVED {name} {finding.Reason}");
+                            Log($"REMOVED {name} reason={finding.Reason} match=hash value={matchValue}");
                         }
                         catch (Exception ex)
                         {
@@ -361,6 +396,7 @@ internal static class Program
                     }
                     else
                     {
+                        if (severity == "critical") finding.Severity = "warning";
                         Quarantine(file, quarantineRoot, report, finding, null);
                     }
                     continue;
@@ -391,7 +427,7 @@ internal static class Program
                         File = name,
                         Reasons = reasons.Distinct().Take(20).ToList()
                     });
-                    Log($"SUSPICIOUS {name} {string.Join(",", reasons.Take(5))}");
+                    Log($"SUSPICIOUS {name} match=heuristic {string.Join(",", reasons.Take(5))}");
                 }
             }
             catch (Exception ex)
@@ -419,7 +455,7 @@ internal static class Program
             if (File.Exists(dest)) dest = Path.Combine(quarantineRoot, $"{Guid.NewGuid():N}-{Path.GetFileName(file)}");
             File.Move(file, dest);
             report.Quarantined.Add(finding);
-            Log($"QUARANTINED {Path.GetFileName(file)} {finding.Reason}");
+            Log($"QUARANTINED {Path.GetFileName(file)} reason={finding.Reason} match={finding.MatchType} value={finding.MatchValue}");
         }
         catch (Exception ex)
         {

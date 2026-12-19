@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="vsgcosmetics"
+version="1.0.0"
+displayName="VSG Cosmetics"
+authors="VSG"
+description="Client-only cosmetic items (halos, wings, hats, auras) for VSG-CreateWelt. Other players see them only if they also use the launcher/mod."
+clientSideOnly=true
+
+[[dependencies.vsgcosmetics]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.vsgcosmetics]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="CLIENT"

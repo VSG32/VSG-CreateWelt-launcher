@@ -1,0 +1,27 @@
+{
+  "loadlist": [
+    {
+      "name": "VSG",
+      "type": "CustomSkinAPI",
+      "root": "https://createwelt.play.ski/skins/"
+    },
+    {
+      "name": "GameProfile",
+      "type": "GameProfile"
+    },
+    {
+      "name": "LocalSkin",
+      "type": "Legacy",
+      "checkPNG": false,
+      "skin": "LocalSkin/skins/{USERNAME}.png",
+      "cape": "LocalSkin/capes/{USERNAME}.png",
+      "model": "classic"
+    }
+  ],
+  "enableCape": true,
+  "enableDynamicSkull": true,
+  "enableTransparentSkin": true,
+  "forceLoadAllTextures": true,
+  "threadPoolSize": 8,
+  "cacheExpiry": 30
+}

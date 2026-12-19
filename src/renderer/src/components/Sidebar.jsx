@@ -1,10 +1,11 @@
 import React from 'react';
-import { Home, Package, Zap, Settings, ShieldCheck, ShieldAlert, Server, History } from 'lucide-react';
+import { Home, Package, Zap, Settings, ShieldCheck, ShieldAlert, Server, History, Shirt } from 'lucide-react';
 import { t } from '../lib/i18n';
 
 const ITEMS = [
   { id: 'home', icon: Home, label: 'nav.home' },
   { id: 'mods', icon: Package, label: 'nav.mods' },
+  { id: 'style', icon: Shirt, label: 'nav.style' },
   { id: 'boost', icon: Zap, label: 'nav.boost' },
   { id: 'updates', icon: History, label: 'nav.updates' },
   { id: 'settings', icon: Settings, label: 'nav.settings' }

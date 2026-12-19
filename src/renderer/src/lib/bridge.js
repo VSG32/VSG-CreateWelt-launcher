@@ -11,6 +11,9 @@ function makeStub() {
     ui: { backgroundMode: 'random', splashSeen: true },
     boost: { preset: 'off', renderDistance: 12, limitRenderDistance: false },
     mods: { curseforgeApiKey: '', autoDependencies: true },
+    skins: { endpoint: 'https://createwelt.play.ski/skins/', model: 'classic' },
+    cosmetics: { enabled: true, endpoint: '' },
+    shaders: { enabled: false, selectedPack: '' },
     anticheat: { required: true, enabled: true },
     update: { url: '', checkAtStart: false },
     updates: { lastSeenVersion: '' },
@@ -20,7 +23,7 @@ function makeStub() {
     getState: async () => ({
       settings,
       accounts: { accounts: [], active: '' },
-      appVersion: '1.4.0',
+      appVersion: '1.5.0',
       dataDir: 'C:/VSG-CreateWelt',
       gameDir: 'C:/VSG-CreateWelt/instances/CreateWelt/game',
       totalRamMb: 16384,
@@ -86,6 +89,25 @@ function makeStub() {
     update: {
       check: async () => ({ enabled: false }),
       install: async () => ({ ok: false, message: 'Обновление доступно только в приложении.' })
+    },
+    skins: {
+      state: async () => ({ nick: '', model: 'classic', skin: '', cape: '', endpoint: '', applied: false }),
+      save: async () => ({ nick: '', model: 'classic', skin: '', cape: '', endpoint: '', applied: false, upload: { ok: false, message: 'Доступно только в приложении' } }),
+      reset: async () => ({}),
+      upload: async () => ({ ok: false, message: 'Доступно только в приложении' }),
+      reapply: async () => ({})
+    },
+    cosmetics: {
+      state: async () => ({ nick: '', items: [], enabled: true, endpoint: '', catalog: { items: [], max: 3 }, synced: 0 }),
+      save: async () => ({}),
+      setEnabled: async () => ({}),
+      refresh: async () => ({})
+    },
+    shaders: {
+      state: async () => ({ enabled: false, installed: false, mods: [], shaderpacks: [], selectedPack: '' }),
+      setEnabled: async () => ({}),
+      selectPack: async () => ({}),
+      refresh: async () => ({})
     },
     on: noop
   };

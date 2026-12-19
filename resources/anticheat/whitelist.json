@@ -1,0 +1,1153 @@
+{
+    "version":  2,
+    "updatedAt":  "2026-12-19T00:00:00.000Z",
+    "note":  "Доверенные моды сборки CreateWelt и известные клиентские библиотеки. Совпадение по SHA-256, имени файла или modid исключает мод из проверки.",
+    "entries":  [
+                    {
+                        "sha256":  "b395fef4f8b1f5959e1588ac083d1de19e3ab85f55b84c37a4b25184575e1993",
+                        "filename":  "aerowarptics-1.4.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "aeronautics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "aerowarptics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "curios",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "dimensional_sable",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "geckolib",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "jei",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "minecraft",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "neoforge",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "sable",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "simulated",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "30bad4bf907ee5ae2849de163634cf9a5bc8507bb4b12d7d291c59f3265d7bad",
+                        "filename":  "aeroworks-1.5.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "aeroworks",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "drivebysable",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "drivebywire",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "383006ac08cbe11ca778e5bc0eefbc651523e54977f4cae2de2328e1ec9137aa",
+                        "filename":  "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "badoptimizations",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "41aec12fadabbde86c6cad44b69996d6b23e1b8ac3a64ae64e4affeac82f18c5",
+                        "filename":  "balm-neoforge-1.21.1-21.0.68.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "balm",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "a438cf2ea3a05120e12342484f1e12ca11526fbf4195d259ce1d7df8a9b3ffca",
+                        "filename":  "bellsandwhistles-0.4.7-1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "bellsandwhistles",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "9f6581823c2449dde4ac1e9b4f5a7cc226c42e058e656741ab392f714f443971",
+                        "filename":  "BrewinAndChewin-neoforge-4.5.0+1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "brewinandchewin",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "farmersdelight",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "greenhouseconfig",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "c50cecd824813aa7709837decb2f713419064ba7d73612ded30174c4357d7f74",
+                        "filename":  "brewnbolts-0.1.3.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "brewnbolts",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "e7b516f510959f4f249d75445cc46d44a6cc12332bedcbe1d3ded9f89a16d304",
+                        "filename":  "CinematicInteraction-NeoForge-1.21.1-0.18.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cinematic",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cloth_config",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "b524ccdace2ef8fd19f5b2074f7de1103ac5065c52553f064c00e098346c293e",
+                        "filename":  "Clumps-neoforge-1.21.1-19.0.0.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "clumps",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "94998dcaa29fe02ef1c610b775c0134ecece4249271773af216be6c8ff0c0f17",
+                        "filename":  "ColdSweat-2.4.5.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cold_sweat",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759",
+                        "filename":  "copycats-3.0.11-mc.1.21.1-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "copycats",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a",
+                        "filename":  "create-1.21.1-6.0.10.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "flywheel",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "journeymap",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "lithium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "palladium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "ponder",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "radium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "sodium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "xaeroworldmap",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "f430c52eedc1a20f7458c9f5b07cc212fe90869bd302c69c6dedf7b75a2a5c9f",
+                        "filename":  "create-aeronautics-bundled-1.21.1-1.3.3.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "aeronautics_bundled",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "5b9ad4df5b53a6c2450f52dfacd58ad51d77ca5ca562547aeec7601c9f9ec192",
+                        "filename":  "create-central-kitchen-2.6.2b.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_central_kitchen",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_dragons_plus",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "culturaldelights",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "festive_delight",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "hearthandharvest",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "rusticdelight",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "1a5022528f5c06bf2cdd39c71169c90cd61e80c3f44879c747a7debd63e25a96",
+                        "filename":  "create-confectionery1.21.1_v1.1.3b.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_confectionery",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "4dc71dd8620465d89b9914761c5d133e246d1eeadd8d648cba53e094982f0f28",
+                        "filename":  "Create-Encased-1.21.1-1.10.1-fix1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createcasing",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "kubejs",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "sliceanddice",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "71e9c3ac39089e72c1e47a129a44e41eb55efc9534eecfdead8da8fb64313414",
+                        "filename":  "createaddition-1.7.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "computercraft",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createaddition",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "ea017ab94637032d039899d88404838d173fa0e6286657cae6a6c3af459e87ca",
+                        "filename":  "createbigcannons-5.11.7+mc.1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createbigcannons",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "framedblocks",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "offroad",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "ritchiesprojectilelib",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "edacf1ad0bd6b9f1667d711650dc0cde604356d91caca7ca1ec428c2f9400c6e",
+                        "filename":  "createdeco-2.1.3.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createdeco",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "37f05a6775bbe811fe8c2833fa6289a1c704d0b25bdd5f239d343a5c6f62ed8a",
+                        "filename":  "CreateDragonsPlus-1.11.9.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "87a303f6d47b6f9e3bec2f6acb3cc23fd7ee78963cf439255c5aad6665a08e1a",
+                        "filename":  "createpropulsion-2.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createdieselgenerators",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "createpropulsion",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "immersiveengineering",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "mekanism",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "mekanismgenerators",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "northstar",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "rocketnautics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "sablecompanion",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "stellaris",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "tfmg",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "3e4347a707d67b6915107986f2c3f9a32aef4fe54be9664a7a068d709852d584",
+                        "filename":  "create_aeronautics_throwable_rope_connector-0.5.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_aeronautics_throwable_rope_connector",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "d08c8dc120a2a1362d49fff3fab93a591a4d2cb3e0cf4740e52af883904519e3",
+                        "filename":  "create_blaze_burner_fuels-1.0.3-neoforge-1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_blaze_burner_fuels",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "7b9260cef82a343e68c7fdbbfd8a955c1cf3bdf1f52b09989ca7971e3cce1224",
+                        "filename":  "create_cold_sweat-1.1.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_cold_sweat",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "3b270005503a0bad5912d20e58414e1e627cc394bb0bf34f9dd07c4bc2116ffe",
+                        "filename":  "create_connected-1.3.4-mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_connected",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "f06300fe8a5e663720f38944094b2f367d6912e15a4e1c6c0daf4369cb6d2c25",
+                        "filename":  "create_radar-5.1.3-1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cbc_at",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cbc_firepower_components",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cbcatfix",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cbcmodernwarfare",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "cbcmoreshells",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_radar",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "shupapium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "valkyrienskies",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "cebf5d1d1793fbfc2ee25b63d6f929910ad04ff72da5c1a6987d33961708cff1",
+                        "filename":  "create_vibrant_vaults-0.3.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_vibrant_vaults",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "043d0828483746391209f948d36bed8d14b86b7aece87dca83e60fec6d802a6c",
+                        "filename":  "CustomSkinLoader_Universal-15.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "customskinloader-bootstrap",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "af0264e8ba44b77744d9a6173b79fcc39758c5b975fbb377d4000e85bfcd2c8f",
+                        "filename":  "Design-n-Decor-1.21.1-2.2b.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "dndecor",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "14a25f9c42736e0f59f68226edfffec6d4fab248c291594b087b9ea16f4b0f23",
+                        "filename":  "diegesis-neoforge-1.21.1-1.0.0-beta.25.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "diegesis",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "d3f7f2384e8327c81671f2d48df15a0bba98ef04b727a430079cfc9145a7a379",
+                        "filename":  "DnDesires-1.21.1-2.3a-BETA.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "dndesires",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "eaece070b290e8399d97dfd01f8e4c0d8da5772efe50d97c99343e35b116cb67",
+                        "filename":  "dummmmmmy-1.21-2.1.2-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "dummmmmmy",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "moonlight",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "a56939ac00f863e561c6e366561ccab75c30456ec35d15ecf754e5a6fa9571c4",
+                        "filename":  "entityculling-neoforge-1.12.3-mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "entityculling",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "be4fa9704e3621acd55e738d7dd4d9bb229c13d4b82482044f8c3cba58e1f516",
+                        "filename":  "etched-5.1.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "etched",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "sophisticatedcore",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "139ad7696462c89c03eea463f805abffa552526c5dadaadae221dd9624cb197c",
+                        "filename":  "FarmersDelight-1.21.1-1.3.4.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "crafttweaker",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "d87ea28262715ebff45b8a82d493e6b468e7a4521bc021df5d88302196d030a8",
+                        "filename":  "ferritecore-7.0.3-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "ferritecore",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "f1d8bb6beb736d566e1ef5f9cf53ffe32d820668c79ca4599c856c61f4aed9ee",
+                        "filename":  "geckolib-neoforge-1.21.1-4.9.6.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "geckoanimfix",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "3ce4994aa5fdd5c0e1dc1aa99b08ba4a6753b6b2708b2da9c87e6e51d4b1dcc8",
+                        "filename":  "handson_delight-neoforge-1.21.1-1.10.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "handson_delight",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "7d7b1d7b9f71d5303e42b2fa45f222a5ab06e0ef5982abb6da5dd9cc449b3702",
+                        "filename":  "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "immediatelyfast",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "d230a2960dcb0c3d5753bc1d4adb71c8c18c9491b8e3cfd4a6b56533dae7a2c6",
+                        "filename":  "interiors-0.6.1 v3.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "interiors",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "60d5f8bf52f25e9986440f4a4270a6bd986d9cff994510e1108ac1547063b314",
+                        "filename":  "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "embeddium",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "iris",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "276f1f65a20d04f536989c4f311949d770b52c440c23c2b904a08860f3c93810",
+                        "filename":  "Jade-1.21.1-NeoForge-15.10.6.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "jade",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "1e7ce561f66c90446797e57f836c4459bb0dbc408b6bd551e5e18038774641ae",
+                        "filename":  "JadeAddons-1.21.1-NeoForge-6.1.2.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "jadeaddons",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "792672a26e6f301916d2e234ca90311a3d9bc4ca2681fb2e4b967b07a97f0554",
+                        "filename":  "jei-1.21.1-neoforge-19.76.1.484.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "mezz_config",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "mezz_config_gui",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "1aa52c3e992d8ee4d1b9e9bdb0c62bf7ad03845195136d63f312ade6f30809de",
+                        "filename":  "kotlinforforge-5.13.0-all.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "f0e9733e1fa5c95c2386ae9feadab75fc1765caf96d126f8db32f0a2c44f8e9e",
+                        "filename":  "loconautics-0.1.4BETA.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "burnt",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "loconautics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "railways",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "veil",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "8bf3d278444d1ebaec4891a88c05fac96c3b87dad15b118feaa62a45b924ca21",
+                        "filename":  "mezz_config-1.21.1-neoforge-0.7.3-standalone.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "a2a6c96a5b56a1ab329a6dab1b1ae84eb73942df394201bb53f3904b061d153a",
+                        "filename":  "modernfix-neoforge-5.28.0+mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "modernfix",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "9f9ade6b4fec9f7e8e8fe6f891de5d8f89a066e3b8353591faaebf255e320776",
+                        "filename":  "moonlight-1.21.1-3.9.5-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "2979a8a3f44e5d5df4f9f6315d18c220f3debf736bb8a2c2740acdfb13bd820f",
+                        "filename":  "packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "packetfixer",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "adb7445c1a7a0fdf27b5d5ab36e5b691303cbb477de274211935ab6cca912a29",
+                        "filename":  "Quark-4.1-490.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "biolith",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "lootr",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "quark",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "zeta",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "b7636c8b1b0352ed1a130dfe67f8bb574e2fc08803ed1cda4d3ea00505193914",
+                        "filename":  "railways-0.2.1+neoforge-mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "hexcasting",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "voicechat",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "cc509060833736fb650aa4c36b1ce33a7eeeb9ca6e9f8e80a7c951c9e7487b24",
+                        "filename":  "ritchiesprojectilelib-2.1.2-mc.1.21.1-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "c8341f82ea582a624a2b27b6401bb7dadb64c28535eebc9beb8f9850e29904be",
+                        "filename":  "rrls-5.0.11+mc1.21.1-forge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "rrls",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "8f8ac0758666349d9bfe5c163f0937638911f2f4f8bfcdaefef673b41ce3de2d",
+                        "filename":  "rubberworks-neoforge-1.21.1-1.1.5.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "electroenergetics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "rubberworks",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "c7bf043ef35a6dfea0e18681c1f4d58873b782402bf9e1b9677fc53288963556",
+                        "filename":  "sable-neoforge-1.21.1-2.0.6.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "f49f4b51faeb4e9eb7568723fa259c0da1c3460f8019597f04a54c2137b76c32",
+                        "filename":  "saturn-mc1.21.1-0.1.5.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "saturn",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "6f7e943b16a41924c73fde7ac25b912606200b77cdcdebe3e869206eda24ed56",
+                        "filename":  "skin-weathering-neoforge-1.2.7-1.21.1-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "skin_weathering",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "b3982e89611761d7f1cdce90794cd88498a2c9e1447d8a1aba33ed831f3c9201",
+                        "filename":  "sliceanddice-4.3.4-neoforge.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "atmosphere",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "create_enchantment_industry",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "kotlinforforge",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "fe9fbed5eba308a365918ae3edfc332584dbb755aabf5f4d37bf94a9cea5c651",
+                        "filename":  "sodium-neoforge-0.8.14+mc1.21.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "iceberg",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "simplebedrockmodel",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "bac3ca024434359d70ce920cddb6b374616a49ff1134da0717110ad0152422c4",
+                        "filename":  "StreamsReflowing-1.21.1-neoforge-2.17.5.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "streamsreflowing",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "fc824a91cfe22e137c9014ed608ee9bf35f16490d2162b687666332c6eb3a555",
+                        "filename":  "tfmg-1.2.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "b126b2522a129c13ebec6491b8602726bad9a3df201cf906468ba583796125c8",
+                        "filename":  "tracks-neoforge-1.21.1-1.0.1.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "tracks",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "63116a4d21bd57221482d971dd85822f7c723c210b60411670cdb0aa26873cac",
+                        "filename":  "voicechat-neoforge-1.21.1-2.6.22.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "voicechat_api",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "6ced75b045072159864b34641a4e7e2985bb826ac2f3c6628a68010c18ee3987",
+                        "filename":  "vsg-cosmetics-1.0.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "vsgcosmetics",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "3ff2c5125c310ba3310182cdca475ae2b7430d854adeb50bcab490e01271d9cd",
+                        "filename":  "vsg-menu-1.0.0.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "vsgmenu",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "b33193ef4fb9ee7a66c45ab9b3d6e0ec2210f7acdd4442122a862ae5d61e3060",
+                        "filename":  "Zeta-1.1-41.jar",
+                        "modid":  "",
+                        "confirmed":  true
+                    },
+                    {
+                        "sha256":  "",
+                        "filename":  "",
+                        "modid":  "architectury",
+                        "confirmed":  true
+                    }
+                ]
+}

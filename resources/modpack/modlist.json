@@ -1,9 +1,25 @@
 {
   "name": "CreateWelt",
-  "version": "1.2.0",
+  "version": "1.1.0",
   "minecraft": "1.21.1",
   "loader": "neoforge",
   "mods": [
+    {
+      "filename": "aerowarptics-1.4.0.jar",
+      "sha1": "1a154624d2e0ae73d1ad33c6a3b1b8ce4b2570b6",
+      "size": 3941786,
+      "source": "bundled",
+      "title": "aerowarptics-1.4.0",
+      "enabled": true
+    },
+    {
+      "filename": "aeroworks-1.5.0.jar",
+      "sha1": "a14ff1c30f3c824b36ee6e2e711a47fd537a5c5f",
+      "size": 790152,
+      "source": "bundled",
+      "title": "aeroworks-1.5.0",
+      "enabled": true
+    },
     {
       "filename": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
       "sha1": "80bcb46057b0f7b8c0e4995f5408d894af994257",
@@ -13,11 +29,35 @@
       "enabled": true
     },
     {
+      "filename": "balm-neoforge-1.21.1-21.0.68.jar",
+      "sha1": "be8a1146d9d551edb115096c3045711360775fb0",
+      "size": 786009,
+      "source": "bundled",
+      "title": "balm-neoforge-1.21.1-21.0.68",
+      "enabled": true
+    },
+    {
+      "filename": "bellsandwhistles-0.4.7-1.21.1.jar",
+      "sha1": "85944080f8bd47dad64a8193a70662cd9ddbb200",
+      "size": 193619,
+      "source": "bundled",
+      "title": "bellsandwhistles-0.4.7-1.21.1",
+      "enabled": true
+    },
+    {
       "filename": "BrewinAndChewin-neoforge-4.5.0+1.21.1.jar",
       "sha1": "bc86c776779b16dec386f4b667ff46d9e2ecb88d",
       "size": 1575450,
       "source": "bundled",
       "title": "BrewinAndChewin-neoforge-4.5.0+1.21.1",
+      "enabled": true
+    },
+    {
+      "filename": "brewnbolts-0.1.3.jar",
+      "sha1": "578e82605fcfb09464e0a3c13c3170320c579fe0",
+      "size": 142986,
+      "source": "bundled",
+      "title": "brewnbolts-0.1.3",
       "enabled": true
     },
     {
@@ -45,171 +85,11 @@
       "enabled": true
     },
     {
-      "filename": "Create-Encased-1.21.1-1.10.1-fix1.jar",
-      "sha1": "2499c4fb1c18638206f230d55b7c8335e621ee78",
-      "size": 3396620,
-      "source": "bundled",
-      "title": "Create-Encased-1.21.1-1.10.1-fix1",
-      "enabled": true
-    },
-    {
-      "filename": "CreateDragonsPlus-1.11.9.jar",
-      "sha1": "67ffcb61207a7dbc6b1e70f0473ddbacb19d44eb",
-      "size": 1085674,
-      "source": "bundled",
-      "title": "CreateDragonsPlus-1.11.9",
-      "enabled": true
-    },
-    {
-      "filename": "Design-n-Decor-1.21.1-2.2b.jar",
-      "sha1": "ff5f0411a3d82e15d69b65617128f6d54e818e1b",
-      "size": 6329899,
-      "source": "bundled",
-      "title": "Design-n-Decor-1.21.1-2.2b",
-      "enabled": true
-    },
-    {
-      "filename": "DnDesires-1.21.1-2.3a-BETA.jar",
-      "sha1": "72635119b4bcc49b050c50d6cbb1abb02bb3982a",
-      "size": 1249099,
-      "source": "bundled",
-      "title": "DnDesires-1.21.1-2.3a-BETA",
-      "enabled": true
-    },
-    {
-      "filename": "FarmersDelight-1.21.1-1.3.4.jar",
-      "sha1": "27675ddfcb8cc37e6ea1ab6c15051c7949d94657",
-      "size": 3160490,
-      "source": "bundled",
-      "title": "FarmersDelight-1.21.1-1.3.4",
-      "enabled": true
-    },
-    {
-      "filename": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
-      "sha1": "f991166f7c82b493481c876e3c83c9fac4159671",
-      "size": 368896,
-      "source": "bundled",
-      "title": "ImmediatelyFast-NeoForge-1.6.15+1.21.1",
-      "enabled": true
-    },
-    {
-      "filename": "Jade-1.21.1-NeoForge-15.10.6.jar",
-      "sha1": "88ee316e68900080b017f60c12162e2731924cf8",
-      "size": 726853,
-      "source": "bundled",
-      "title": "Jade-1.21.1-NeoForge-15.10.6",
-      "enabled": true
-    },
-    {
-      "filename": "JadeAddons-1.21.1-NeoForge-6.1.2.jar",
-      "sha1": "479b327078f8f0091e2413675d1236c931f68cf4",
-      "size": 82315,
-      "source": "bundled",
-      "title": "JadeAddons-1.21.1-NeoForge-6.1.2",
-      "enabled": true
-    },
-    {
-      "filename": "Quark-4.1-490.jar",
-      "sha1": "5c8accd6aac0a80ba65ce5ab63324baaa7c1e5a0",
-      "size": 13843829,
-      "source": "bundled",
-      "title": "Quark-4.1-490",
-      "enabled": true
-    },
-    {
-      "filename": "StreamsReflowing-1.21.1-neoforge-2.17.5.jar",
-      "sha1": "2f378b6569ce216126eec41dde35b4eaa8122e52",
-      "size": 3540813,
-      "source": "bundled",
-      "title": "StreamsReflowing-1.21.1-neoforge-2.17.5",
-      "enabled": true
-    },
-    {
-      "filename": "Zeta-1.1-41.jar",
-      "sha1": "494fda38fd83341e5b72d026e79218e61c2d9212",
-      "size": 763764,
-      "source": "bundled",
-      "title": "Zeta-1.1-41",
-      "enabled": true
-    },
-    {
-      "filename": "aerowarptics-1.4.0.jar",
-      "sha1": "1a154624d2e0ae73d1ad33c6a3b1b8ce4b2570b6",
-      "size": 3941786,
-      "source": "bundled",
-      "title": "aerowarptics-1.4.0",
-      "enabled": true
-    },
-    {
-      "filename": "aeroworks-1.5.0.jar",
-      "sha1": "a14ff1c30f3c824b36ee6e2e711a47fd537a5c5f",
-      "size": 790152,
-      "source": "bundled",
-      "title": "aeroworks-1.5.0",
-      "enabled": true
-    },
-    {
-      "filename": "balm-neoforge-1.21.1-21.0.68.jar",
-      "sha1": "be8a1146d9d551edb115096c3045711360775fb0",
-      "size": 786009,
-      "source": "bundled",
-      "title": "balm-neoforge-1.21.1-21.0.68",
-      "enabled": true
-    },
-    {
-      "filename": "bellsandwhistles-0.4.7-1.21.1.jar",
-      "sha1": "85944080f8bd47dad64a8193a70662cd9ddbb200",
-      "size": 193619,
-      "source": "bundled",
-      "title": "bellsandwhistles-0.4.7-1.21.1",
-      "enabled": true
-    },
-    {
-      "filename": "brewnbolts-0.1.3.jar",
-      "sha1": "578e82605fcfb09464e0a3c13c3170320c579fe0",
-      "size": 142986,
-      "source": "bundled",
-      "title": "brewnbolts-0.1.3",
-      "enabled": true
-    },
-    {
       "filename": "copycats-3.0.11-mc.1.21.1-neoforge.jar",
       "sha1": "020a921b43794bb2172d48a5e6ec4a4f56a681b9",
       "size": 1805121,
       "source": "bundled",
       "title": "copycats-3.0.11-mc.1.21.1-neoforge",
-      "enabled": true
-    },
-    {
-      "filename": "create-1.21.1-6.0.10.jar",
-      "sha1": "0e97e49837bed766e6f28a4c95b04885d6acc353",
-      "size": 19123767,
-      "source": "bundled",
-      "title": "create-1.21.1-6.0.10",
-      "enabled": true
-    },
-    {
-      "filename": "create-aeronautics-bundled-1.21.1-1.3.3.jar",
-      "sha1": "fc2757dad6ac888fc7624865d8ad2d2e02fad8f3",
-      "size": 33133981,
-      "source": "bundled",
-      "title": "create-aeronautics-bundled-1.21.1-1.3.3",
-      "enabled": true
-    },
-    {
-      "filename": "create-central-kitchen-2.6.2b.jar",
-      "sha1": "796355e592455c84c4eee8b7cd998734a9500c0d",
-      "size": 511818,
-      "source": "bundled",
-      "title": "create-central-kitchen-2.6.2b",
-      "enabled": true
-    },
-    {
-      "filename": "create-confectionery1.21.1_v1.1.3b.jar",
-      "sha1": "47e235efa862c5cbea53fdf8346d4c499674defa",
-      "size": 2127265,
-      "source": "bundled",
-      "title": "create-confectionery1.21.1_v1.1.3b",
       "enabled": true
     },
     {
@@ -261,6 +141,46 @@
       "enabled": true
     },
     {
+      "filename": "create-1.21.1-6.0.10.jar",
+      "sha1": "0e97e49837bed766e6f28a4c95b04885d6acc353",
+      "size": 19123767,
+      "source": "bundled",
+      "title": "create-1.21.1-6.0.10",
+      "enabled": true
+    },
+    {
+      "filename": "create-aeronautics-bundled-1.21.1-1.3.3.jar",
+      "sha1": "fc2757dad6ac888fc7624865d8ad2d2e02fad8f3",
+      "size": 33133981,
+      "source": "bundled",
+      "title": "create-aeronautics-bundled-1.21.1-1.3.3",
+      "enabled": true
+    },
+    {
+      "filename": "create-central-kitchen-2.6.2b.jar",
+      "sha1": "796355e592455c84c4eee8b7cd998734a9500c0d",
+      "size": 511818,
+      "source": "bundled",
+      "title": "create-central-kitchen-2.6.2b",
+      "enabled": true
+    },
+    {
+      "filename": "create-confectionery1.21.1_v1.1.3b.jar",
+      "sha1": "47e235efa862c5cbea53fdf8346d4c499674defa",
+      "size": 2127265,
+      "source": "bundled",
+      "title": "create-confectionery1.21.1_v1.1.3b",
+      "enabled": true
+    },
+    {
+      "filename": "Create-Encased-1.21.1-1.10.1-fix1.jar",
+      "sha1": "2499c4fb1c18638206f230d55b7c8335e621ee78",
+      "size": 3396620,
+      "source": "bundled",
+      "title": "Create-Encased-1.21.1-1.10.1-fix1",
+      "enabled": true
+    },
+    {
       "filename": "createaddition-1.7.2.jar",
       "sha1": "8e7158d3144b1ee97e58092fe006675b0e09f6d8",
       "size": 1772844,
@@ -285,6 +205,14 @@
       "enabled": true
     },
     {
+      "filename": "CreateDragonsPlus-1.11.9.jar",
+      "sha1": "67ffcb61207a7dbc6b1e70f0473ddbacb19d44eb",
+      "size": 1085674,
+      "source": "bundled",
+      "title": "CreateDragonsPlus-1.11.9",
+      "enabled": true
+    },
+    {
       "filename": "createpropulsion-2.1.jar",
       "sha1": "102e89bb34be37f7e856d8f27903bcb67d08dc8e",
       "size": 2185379,
@@ -293,11 +221,35 @@
       "enabled": true
     },
     {
+      "filename": "CustomSkinLoader_Universal-15.2.jar",
+      "sha1": "3f9da8a0969866b264eab3519638e4a31c1e6c6f",
+      "size": 224975,
+      "source": "bundled",
+      "title": "CustomSkinLoader_Universal-15.2",
+      "enabled": true
+    },
+    {
+      "filename": "Design-n-Decor-1.21.1-2.2b.jar",
+      "sha1": "ff5f0411a3d82e15d69b65617128f6d54e818e1b",
+      "size": 6329899,
+      "source": "bundled",
+      "title": "Design-n-Decor-1.21.1-2.2b",
+      "enabled": true
+    },
+    {
       "filename": "diegesis-neoforge-1.21.1-1.0.0-beta.25.jar",
       "sha1": "352e90596857ac2ce9c8fa2a93c3eb4fa6f1086c",
       "size": 1936186,
       "source": "bundled",
       "title": "diegesis-neoforge-1.21.1-1.0.0-beta.25",
+      "enabled": true
+    },
+    {
+      "filename": "DnDesires-1.21.1-2.3a-BETA.jar",
+      "sha1": "72635119b4bcc49b050c50d6cbb1abb02bb3982a",
+      "size": 1249099,
+      "source": "bundled",
+      "title": "DnDesires-1.21.1-2.3a-BETA",
       "enabled": true
     },
     {
@@ -325,6 +277,14 @@
       "enabled": true
     },
     {
+      "filename": "FarmersDelight-1.21.1-1.3.4.jar",
+      "sha1": "27675ddfcb8cc37e6ea1ab6c15051c7949d94657",
+      "size": 3160490,
+      "source": "bundled",
+      "title": "FarmersDelight-1.21.1-1.3.4",
+      "enabled": true
+    },
+    {
       "filename": "ferritecore-7.0.3-neoforge.jar",
       "sha1": "9563692efb708b6b568df27a01ec52f6311928ef",
       "size": 121559,
@@ -349,11 +309,43 @@
       "enabled": true
     },
     {
+      "filename": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+      "sha1": "f991166f7c82b493481c876e3c83c9fac4159671",
+      "size": 368896,
+      "source": "bundled",
+      "title": "ImmediatelyFast-NeoForge-1.6.15+1.21.1",
+      "enabled": true
+    },
+    {
       "filename": "interiors-0.6.1 v3.jar",
       "sha1": "1c1cca4888ca30e12e6dee53f466ffa8af4ab796",
       "size": 471085,
       "source": "bundled",
       "title": "interiors-0.6.1 v3",
+      "enabled": true
+    },
+    {
+      "filename": "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar",
+      "sha1": "1bd129cf7bce65d6b1c0543045f0620c98a0f885",
+      "size": 2540723,
+      "source": "bundled",
+      "title": "iris-neoforge-1.8.14-beta.1+mc1.21.1",
+      "enabled": true
+    },
+    {
+      "filename": "Jade-1.21.1-NeoForge-15.10.6.jar",
+      "sha1": "88ee316e68900080b017f60c12162e2731924cf8",
+      "size": 726853,
+      "source": "bundled",
+      "title": "Jade-1.21.1-NeoForge-15.10.6",
+      "enabled": true
+    },
+    {
+      "filename": "JadeAddons-1.21.1-NeoForge-6.1.2.jar",
+      "sha1": "479b327078f8f0091e2413675d1236c931f68cf4",
+      "size": 82315,
+      "source": "bundled",
+      "title": "JadeAddons-1.21.1-NeoForge-6.1.2",
       "enabled": true
     },
     {
@@ -413,6 +405,14 @@
       "enabled": true
     },
     {
+      "filename": "Quark-4.1-490.jar",
+      "sha1": "5c8accd6aac0a80ba65ce5ab63324baaa7c1e5a0",
+      "size": 13843829,
+      "source": "bundled",
+      "title": "Quark-4.1-490",
+      "enabled": true
+    },
+    {
       "filename": "railways-0.2.1+neoforge-mc1.21.1.jar",
       "sha1": "f2d71927ef504b597a6c992d02118c1e6ee6e369",
       "size": 12118736,
@@ -446,8 +446,8 @@
     },
     {
       "filename": "sable-neoforge-1.21.1-2.0.6.jar",
-      "sha1": "cf46f7e8c1511f170abcdbee739944f0540549bf",
-      "size": 12986135,
+      "sha1": "b173cb4bf828ead663d7b464a775819048fac13b",
+      "size": 12968419,
       "source": "bundled",
       "title": "sable-neoforge-1.21.1-2.0.6",
       "enabled": true
@@ -477,6 +477,22 @@
       "enabled": true
     },
     {
+      "filename": "sodium-neoforge-0.8.14+mc1.21.1.jar",
+      "sha1": "5d6abdfe878164349caf0d5686c5e26da61fd22a",
+      "size": 1298422,
+      "source": "bundled",
+      "title": "sodium-neoforge-0.8.14+mc1.21.1",
+      "enabled": true
+    },
+    {
+      "filename": "StreamsReflowing-1.21.1-neoforge-2.17.5.jar",
+      "sha1": "2f378b6569ce216126eec41dde35b4eaa8122e52",
+      "size": 3540813,
+      "source": "bundled",
+      "title": "StreamsReflowing-1.21.1-neoforge-2.17.5",
+      "enabled": true
+    },
+    {
       "filename": "tfmg-1.2.0.jar",
       "sha1": "b520f3687f60a69eb265ff5b9a16759b9e124103",
       "size": 4924243,
@@ -501,12 +517,29 @@
       "enabled": true
     },
     {
+      "filename": "vsg-cosmetics-1.0.0.jar",
+      "sha1": "bfceb139ff3c23e9483ee2e1294aa4e59664b6eb",
+      "size": 11237,
+      "source": "bundled",
+      "title": "vsg-cosmetics-1.0.0",
+      "enabled": true
+    },
+    {
       "filename": "vsg-menu-1.0.0.jar",
       "sha1": "c6bd4a46f82593e7ddd223702a8562b464f3b67c",
       "size": 13473296,
       "source": "bundled",
       "title": "vsg-menu-1.0.0",
       "enabled": true
+    },
+    {
+      "filename": "Zeta-1.1-41.jar",
+      "sha1": "494fda38fd83341e5b72d026e79218e61c2d9212",
+      "size": 763764,
+      "source": "bundled",
+      "title": "Zeta-1.1-41",
+      "enabled": true
     }
-  ]
+  ],
+  "pack_version": "1.1.0"
 }

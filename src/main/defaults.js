@@ -54,6 +54,18 @@ const DEFAULT_SETTINGS = {
     curseforgeApiKey: '',
     autoDependencies: true
   },
+  skins: {
+    endpoint: 'https://createwelt.play.ski/skins/',
+    model: 'classic'
+  },
+  cosmetics: {
+    enabled: true,
+    endpoint: ''
+  },
+  shaders: {
+    enabled: false,
+    selectedPack: ''
+  },
   anticheat: {
     required: true,
     enabled: true,

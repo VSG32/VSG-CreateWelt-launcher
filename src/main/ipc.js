@@ -13,6 +13,9 @@ const modpack = require('./modpack');
 const installer = require('./installer');
 const launcher = require('./launcher');
 const updater = require('./updater');
+const skins = require('./skins');
+const cosmetics = require('./cosmetics');
+const shaders = require('./shaders');
 const logger = require('./logger');
 
 let playing = false;
@@ -224,6 +227,22 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('skins:state', () => skins.state());
+  ipcMain.handle('skins:save', (_e, payload) => skins.save(payload || {}));
+  ipcMain.handle('skins:reset', () => skins.reset());
+  ipcMain.handle('skins:upload', () => skins.upload(auth.getActiveAccount()?.nick || ''));
+  ipcMain.handle('skins:reapply', () => skins.reapply());
+
+  ipcMain.handle('cosmetics:state', () => cosmetics.state());
+  ipcMain.handle('cosmetics:save', (_e, payload) => cosmetics.save(payload || {}));
+  ipcMain.handle('cosmetics:setEnabled', (_e, enabled) => cosmetics.setEnabled(enabled));
+  ipcMain.handle('cosmetics:refresh', () => cosmetics.refresh());
+
+  ipcMain.handle('shaders:state', () => shaders.status());
+  ipcMain.handle('shaders:setEnabled', (_e, enabled) => shaders.setEnabled(enabled));
+  ipcMain.handle('shaders:selectPack', (_e, name) => shaders.selectPack(name));
+  ipcMain.handle('shaders:refresh', () => shaders.refresh());
+
   ipcMain.handle('dialog:gameDir', async () => {
     const res = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
     if (res.canceled || !res.filePaths[0]) return null;
@@ -246,7 +265,10 @@ function registerIpc() {
       logs: paths.logs,
       errorLog: paths.errorLog,
       anticheat: paths.anticheat,
-      mods: path.join(modpack.resolveGameDir(settings.instance || 'CreateWelt'), 'mods')
+      mods: path.join(modpack.resolveGameDir(settings.instance || 'CreateWelt'), 'mods'),
+      shaderpacks: path.join(modpack.resolveGameDir(settings.instance || 'CreateWelt'), 'shaderpacks'),
+      skins: paths.skins,
+      cosmetics: paths.cosmetics
     };
     const target = map[which] || paths.data;
     fs.mkdirSync(target, { recursive: true });

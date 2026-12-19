@@ -39,6 +39,7 @@ jobs:
           foreach ($f in $files) {
             Invoke-WebRequest -Uri "$base/$f" -OutFile "resources/anticheat/$f" -UseBasicParsing
           }
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/VSG32/VSG-CreateWelt-anticheat/main/whitelist.json' -OutFile 'resources/anticheat/whitelist.json' -UseBasicParsing
 
       - name: Fetch modpack bundle
         shell: pwsh
