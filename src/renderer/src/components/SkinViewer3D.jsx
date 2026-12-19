@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { IdleAnimation, SkinViewer } from 'skinview3d';
 import { COSMETICS, normalizeCosmetics } from '@shared/cosmetics.mjs';
 import defaultSkin from '../assets/default-skin.png';
+import haloTexture from '../assets/cosmetics/halo.png';
+import wingsTexture from '../assets/cosmetics/wings.png';
+import crownTexture from '../assets/cosmetics/crown.png';
+import auraTexture from '../assets/cosmetics/aura.png';
 
 const COSMETIC_MAP = new Map(COSMETICS.map((item) => [item.id, item]));
 
@@ -12,137 +16,108 @@ function disposeObject(object) {
     if (child.material) {
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       for (const material of materials) {
-        if (material.map) material.map.dispose();
         material.dispose();
       }
     }
   });
 }
 
-function createHalo(color, outer) {
+const COSMETIC_TEXTURES = {
+  halo: haloTexture,
+  wings: wingsTexture,
+  hat: crownTexture,
+  aura: auraTexture
+};
+
+const textureCache = new Map();
+
+function textureFor(shape) {
+  if (textureCache.has(shape)) return textureCache.get(shape);
+  const texture = new THREE.TextureLoader().load(COSMETIC_TEXTURES[shape]);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  textureCache.set(shape, texture);
+  return texture;
+}
+
+function cosmeticMaterial(shape, color, additive = false) {
+  const tint = new THREE.Color(color || '#ffffff');
+  if (additive) tint.multiplyScalar(2.2);
+  return new THREE.MeshBasicMaterial({
+    map: textureFor(shape),
+    color: tint,
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide,
+    alphaTest: 0.15,
+    depthWrite: false,
+    toneMapped: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+  });
+}
+
+function createHalo(item) {
   const group = new THREE.Group();
   group.userData.kind = 'halo';
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(4.3, 0.42, 8, 32),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false })
-  );
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
-  const glow = new THREE.Mesh(
-    new THREE.TorusGeometry(5.0, 1.15, 6, 32),
-    new THREE.MeshBasicMaterial({ color: outer, transparent: true, opacity: 0.14, depthWrite: false })
-  );
-  glow.rotation.x = Math.PI / 2;
-  group.add(glow);
-  group.position.set(0, 17.6, 0);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), cosmeticMaterial('halo', '#ffffff', true));
+  plane.rotation.x = -Math.PI / 2;
+  plane.renderOrder = 5;
+  group.add(plane);
+  group.position.set(0, 17.7, 0);
   return group;
 }
 
-function createWings(color, outer) {
+function createWings(item) {
   const group = new THREE.Group();
   group.userData.kind = 'wings';
-  for (const side of [-1, 1]) {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.lineTo(side * 2.4, 1.8);
-    shape.lineTo(side * 4.4, 2.6);
-    shape.lineTo(side * 6.6, 6.6);
-    shape.lineTo(side * 4.6, 7.4);
-    shape.lineTo(side * 3.0, 5.8);
-    shape.lineTo(side * 1.5, 6.6);
-    shape.lineTo(side * 0.7, 4.3);
-    shape.lineTo(0, 2.1);
-    shape.closePath();
-    const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.42,
-      bevelEnabled: true,
-      bevelSize: 0.08,
-      bevelThickness: 0.08,
-      bevelSegments: 1,
-      steps: 1,
-      curveSegments: 4
-    });
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({
-        color,
-        emissive: outer,
-        emissiveIntensity: 0.35,
-        metalness: 0.15,
-        roughness: 0.55,
-        transparent: true,
-        opacity: 0.8,
-        side: THREE.DoubleSide
-      })
-    );
-    mesh.position.set(side * 1.2, 3.8, -2.6);
-    mesh.rotation.y = Math.PI + side * 0.25;
-    mesh.userData.side = side;
-    group.add(mesh);
-    const edge = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(shape.getPoints()),
-      new THREE.LineBasicMaterial({ color: outer, transparent: true, opacity: 0.85 })
-    );
-    edge.position.copy(mesh.position);
-    edge.rotation.copy(mesh.rotation);
-    edge.userData.side = side;
-    group.add(edge);
-  }
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), cosmeticMaterial('wings', '#ffffff', false));
+  plane.rotation.y = Math.PI;
+  plane.renderOrder = 4;
+  group.add(plane);
+  group.position.set(0, 3.8, -2.75);
   return group;
 }
 
-function createHat(color, outer) {
+function createHat(item) {
   const group = new THREE.Group();
   group.userData.kind = 'hat';
-  const crown = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.4, 4.1, 2.4, 8, 1, false),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
-  );
-  group.add(crown);
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(3.9, 0.3, 6, 20),
-    new THREE.MeshBasicMaterial({ color: outer, transparent: true, opacity: 0.95 })
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = -1.2;
-  group.add(rim);
+  const geometry = new THREE.PlaneGeometry(7, 5.0);
+  for (let index = 0; index < 2; index += 1) {
+    const plane = new THREE.Mesh(geometry, cosmeticMaterial('hat', '#ffffff', false));
+    plane.rotation.y = index * Math.PI / 2;
+    plane.renderOrder = 4;
+    group.add(plane);
+  }
   group.position.set(0, 17.8, 0);
-  group.rotation.y = Math.PI / 8;
   return group;
 }
 
-function createAura(color, outer) {
+function createAura(item) {
   const group = new THREE.Group();
   group.userData.kind = 'aura';
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(7.2, 0.28, 6, 40),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.38, depthWrite: false })
-  );
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
-  const glow = new THREE.Mesh(
-    new THREE.TorusGeometry(7.8, 0.9, 6, 40),
-    new THREE.MeshBasicMaterial({ color: outer, transparent: true, opacity: 0.12, depthWrite: false })
-  );
-  glow.rotation.x = Math.PI / 2;
-  group.add(glow);
-  group.position.y = -15.85;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), cosmeticMaterial('aura', '#ffffff', true));
+  plane.rotation.x = -Math.PI / 2;
+  plane.renderOrder = 3;
+  group.add(plane);
+  group.position.set(0, -15.9, 0);
   return group;
 }
 
 function createCosmetic(id) {
   const item = COSMETIC_MAP.get(id);
   if (!item) return null;
-  const [color, outer] = item.colors;
   switch (item.shape) {
     case 'halo':
-      return createHalo(color, outer);
+      return createHalo(item);
     case 'wings':
-      return createWings(color, outer);
+      return createWings(item);
     case 'hat':
-      return createHat(color, outer);
+      return createHat(item);
     case 'aura':
-      return createAura(color, outer);
+      return createAura(item);
     default:
       return null;
   }

@@ -32,7 +32,7 @@
 - Настройки: ОЗУ, JVM-аргументы, Java, папка игры, сервер и порт, окно, CurseForge-ключ, обновление blocklist, проверка целостности, переустановка сборки.
 - Раздел «Обновления»: история версий из `changelog.json`, бейдж New и попап «Что нового» после обновления.
 - Раздел «Стиль»: 3D-превью официального Стива с вторым слоем и объёмной косметикой (skinview3d), загрузка скина/плаща (CustomSkinLoader), клиентская косметика VSG-Cosmetics и управление совместимыми шейдерами (Sable + Veil 4.6.0 + Sodium + Iris).
-- Палитра v1.5.2: холодный графит, циан/бирюза, кастомный SVG-курсор и микроанимации.
+- Палитра v1.5.3: холодный графит, циан/бирюза, кастомный SVG-курсор и микроанимации.
 - Логи: `%APPDATA%\VSG-CreateWelt\logs\launcher.log`, `error.log`, `game-<timestamp>.log`.
 
 ## FPS-буст: что реально применяется
@@ -98,7 +98,7 @@ npm run dev
 npm run dist
 ```
 
-Результат: `dist\VSG-CreateWelt-1.5.2-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.5.2-portable.exe` (portable).
+Результат: `dist\VSG-CreateWelt-1.5.3-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.5.3-portable.exe` (portable).
 
 `npm run dist` выполняет: подготовку ресурсов → сборку renderer → генерацию ключей (если их нет) → сборку и подпись античита → сборку updater.exe → electron-builder.
 

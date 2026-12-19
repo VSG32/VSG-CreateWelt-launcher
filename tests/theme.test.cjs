@@ -60,8 +60,28 @@ test('v1.5.2: официальный Стив 64×64 вместо процеду
   assert.equal(fs.existsSync(path.join(root, 'scripts', 'make-default-skin.mjs')), false);
   const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
   assert.match(component, /from '\.\.\/assets\/default-skin\.png'/);
-  assert.match(component, /ExtrudeGeometry/);
+  assert.match(component, /PlaneGeometry/);
   assert.match(component, /PCFSoftShadowMap/);
   assert.match(component, /CylinderGeometry/);
   assert.match(component, /skin3d-shell/);
+});
+test('v1.5.3: 2D-косметика с текстурами из референса и DoubleSide', () => {
+  const assets = path.join(root, 'src', 'renderer', 'src', 'assets', 'cosmetics');
+  for (const name of ['halo.png', 'wings.png', 'crown.png', 'aura.png']) {
+    const bytes = fs.readFileSync(path.join(assets, name));
+    assert.equal(bytes.readUInt32BE(16), 160);
+    assert.equal(bytes.readUInt32BE(20), 160);
+  }
+  const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
+  assert.match(component, /PlaneGeometry/);
+  assert.match(component, /THREE\.DoubleSide/);
+  assert.match(component, /THREE\.NearestFilter/);
+  assert.match(component, /THREE\.AdditiveBlending/);
+  assert.doesNotMatch(component, /ExtrudeGeometry/);
+  const renderer = fs.readFileSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'java', 'ru', 'vsg', 'cosmetics', 'CosmeticsRenderer.java'), 'utf8');
+  assert.match(renderer, /entityTranslucentEmissive/);
+  assert.match(renderer, /textures\/cosmetic\/halo\.png/);
+  assert.match(renderer, /textures\/cosmetic\/wings\.png/);
+  assert.doesNotMatch(renderer, /ExtrudeGeometry/);
+  assert.ok(fs.existsSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'resources', 'assets', 'vsgcosmetics', 'textures', 'cosmetic', 'aura.png')));
 });
