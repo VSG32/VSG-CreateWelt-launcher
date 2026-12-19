@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check, Crown, FolderOpen, Image as ImageIcon, Layers, Loader2, Palette,
+  Check, Crown, FolderOpen, Layers, Loader2, Palette,
   RefreshCw, RotateCcw, ShieldCheck, Shirt, Sparkles, Upload, Wind
 } from 'lucide-react';
 import { vsg } from '../lib/bridge';
+import SkinViewer3D from '../components/SkinViewer3D';
 
 const TABS = [
   { id: 'skin', label: 'Скин', icon: Shirt },
@@ -22,14 +23,6 @@ function readFile(file) {
   });
 }
 
-function SkinPreview({ src, cape }) {
-  return (
-    <div className="skin-preview">
-      {src ? <img src={src} alt="Скин" /> : <div className="skin-preview-empty"><ImageIcon size={28} /><span>PNG 64×64 или 64×32</span></div>}
-      {cape ? <img src={cape} alt="Плащ" className="skin-cape-preview" /> : null}
-    </div>
-  );
-}
 
 export default function Style({ pushToast }) {
   const [tab, setTab] = useState('skin');
@@ -230,7 +223,13 @@ export default function Style({ pushToast }) {
               <Shirt size={16} className="text-cw-accent-soft" />
               <div className="section-title !text-[15px]">Предпросмотр</div>
             </div>
-            <SkinPreview src={previewSkin} cape={previewCape} />
+            <SkinViewer3D
+              skin={previewSkin}
+              cape={previewCape}
+              model={model}
+              cosmetics={[]}
+              className="skin-viewer"
+            />
             <div className="mt-3 flex items-center justify-between text-[10px] text-cw-muted">
               <span>{skins?.nick ? `Аккаунт: ${skins.nick}` : 'Аккаунт не выбран'}</span>
               <span className={skins?.applied ? 'text-emerald-400' : 'text-amber-400'}>
@@ -284,44 +283,58 @@ export default function Style({ pushToast }) {
       ) : null}
 
       {tab === 'cosmetics' ? (
-        <div className="space-y-4">
-          <section className="glass p-4 flex items-center gap-3">
-            <div className="updates-toolbar-icon"><Sparkles size={16} /></div>
-            <div className="min-w-0 flex-1">
-              <div className="updates-toolbar-title">Косметика видна только игрокам с лаунчером и модом VSG-Cosmetics</div>
-              <div className="updates-toolbar-sub">Мод рендерит предметы по UUID/нику из локального конфига или HTTP-endpoint.</div>
+        <div className="cosmetics-layout">
+          <section className="glass p-4 cosmetics-preview">
+            <div className="flex items-center gap-2 mb-2">
+              <Sparkles size={16} className="text-cw-accent-soft" />
+              <div className="section-title !text-[15px]">Живое превью</div>
+              <span className="chip ml-auto"><Check size={12} /> live</span>
             </div>
-            <button type="button" className={`toggle ${cosmeticEnabled ? 'on' : ''}`} onClick={toggleCosmeticsEnabled} aria-label="Косметика" />
+            <SkinViewer3D skin={previewSkin} cape={previewCape} model={model} cosmetics={selected} className="skin-viewer" />
+            <div className="mt-2 text-[9px] leading-relaxed text-cw-muted">
+              Косметика накладывается на голову, спину и ноги так же, как её рендерит VSG-Cosmetics в игре.
+            </div>
           </section>
 
-          <div className="cosmetic-grid">
-            {catalog.map((item) => {
-              const Icon = ICONS[item.slot] || Sparkles;
-              const active = selectedSet.has(item.id);
-              return (
-                <button key={item.id} type="button" className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
-                  <div className="cosmetic-swatch" style={{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }}>
-                    <Icon size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="cosmetic-name">{item.name}</div>
-                    <div className="cosmetic-desc">{item.description}</div>
-                  </div>
-                  {active ? <Check size={14} className="ml-auto text-emerald-400 shrink-0" /> : null}
-                </button>
-              );
-            })}
-          </div>
+          <div className="space-y-4 min-w-0">
+            <section className="glass p-4 flex items-center gap-3">
+              <div className="updates-toolbar-icon"><Sparkles size={16} /></div>
+              <div className="min-w-0 flex-1">
+                <div className="updates-toolbar-title">Косметика видна только игрокам с лаунчером и модом VSG-Cosmetics</div>
+                <div className="updates-toolbar-sub">Мод рендерит предметы по UUID/нику из локального конфига или HTTP-endpoint.</div>
+              </div>
+              <button type="button" className={`toggle ${cosmeticEnabled ? 'on' : ''}`} onClick={toggleCosmeticsEnabled} aria-label="Косметика" />
+            </section>
 
-          <div className="flex items-center gap-2 justify-between">
-            <div className="text-[10px] text-cw-muted">Выбрано {selected.length} / {maxCosmetics} · синхронизировано профилей: {cosmetics?.synced ?? 0}</div>
-            <div className="flex gap-2">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => vsg.shell.open('cosmetics')}>
-                <FolderOpen size={13} /> Папка
-              </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={saveCosmetics} disabled={busy === 'cosmetics' || !skins?.nick}>
-                {busy === 'cosmetics' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Сохранить
-              </button>
+            <div className="cosmetic-grid">
+              {catalog.map((item) => {
+                const Icon = ICONS[item.slot] || Sparkles;
+                const active = selectedSet.has(item.id);
+                return (
+                  <button key={item.id} type="button" className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
+                    <div className="cosmetic-swatch" style={{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }}>
+                      <Icon size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="cosmetic-name">{item.name}</div>
+                      <div className="cosmetic-desc">{item.description}</div>
+                    </div>
+                    {active ? <Check size={14} className="ml-auto text-emerald-400 shrink-0" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 justify-between flex-wrap">
+              <div className="text-[10px] text-cw-muted">Выбрано {selected.length} / {maxCosmetics} · синхронизировано профилей: {cosmetics?.synced ?? 0}</div>
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => vsg.shell.open('cosmetics')}>
+                  <FolderOpen size={13} /> Папка
+                </button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={saveCosmetics} disabled={busy === 'cosmetics' || !skins?.nick}>
+                  {busy === 'cosmetics' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Сохранить
+                </button>
+              </div>
             </div>
           </div>
         </div>

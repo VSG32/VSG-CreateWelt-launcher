@@ -15,7 +15,7 @@ export default function ReleaseNotes({ release, compact = false }) {
   return (
     <div className={`release-sections ${compact ? 'compact' : ''}`}>
       {sections.map(({ key, label }) => (
-        <section className={`release-section ${key}`} key={key}>
+        <section className={`release-section release-${key}`} key={key}>
           <div className="release-section-title">{label}</div>
           <ul className="release-items">
             {release[key].map((item, index) => (

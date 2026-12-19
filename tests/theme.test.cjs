@@ -33,3 +33,22 @@ test('tailwind-палитра синхронизирована с CSS-перем
   assert.match(config, /'cw-muted':\s*'#94A3B8'/i);
   assert.doesNotMatch(config, /#C8965A/i);
 });
+
+test('v1.5.1: секции релизов не используют конфликтующий Tailwind-класс fixed', () => {
+  const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'index.css'), 'utf8');
+  assert.match(css, /\.release-section\.release-fixed/);
+  assert.doesNotMatch(css, /\.release-section\.fixed/);
+  assert.match(css, /line-height:\s*1\.55/);
+  assert.match(css, /overflow-wrap:\s*anywhere/);
+});
+
+test('v1.5.1: 3D-превью скина и косметики подключено', () => {
+  const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'index.css'), 'utf8');
+  const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.match(css, /\.skin3d-shell/);
+  assert.match(css, /\.cosmetics-layout/);
+  assert.match(component, /from 'skinview3d'/);
+  assert.match(component, /createHalo|createWings|createHat|createAura/);
+  assert.ok(pkg.dependencies.skinview3d);
+});
