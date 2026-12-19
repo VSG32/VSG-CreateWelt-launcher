@@ -13,13 +13,14 @@ function makeStub() {
     mods: { curseforgeApiKey: '', autoDependencies: true },
     anticheat: { required: true, enabled: true },
     update: { url: '', checkAtStart: false },
+    updates: { lastSeenVersion: '' },
     paths: { gameDir: '' }
   };
   return {
     getState: async () => ({
       settings,
       accounts: { accounts: [], active: '' },
-      appVersion: '1.0.0',
+      appVersion: '1.4.0',
       dataDir: 'C:/VSG-CreateWelt',
       gameDir: 'C:/VSG-CreateWelt/instances/CreateWelt/game',
       totalRamMb: 16384,

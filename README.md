@@ -30,6 +30,7 @@
 - Вкладка «Буст»: JVM-флаги G1GC, render distance, частицы/облака/графика/анимации/VSync, высокий приоритет процесса, очистка кэша, авто-ОЗУ, пресеты «Максимум FPS / Баланс / Качество».
 - Античит: Defender (проверка файла, SHA-256, Ed25519, self-test, challenge-response) + сканирование модов, удаление/карантин, отчёт, whitelist.
 - Настройки: ОЗУ, JVM-аргументы, Java, папка игры, сервер и порт, окно, CurseForge-ключ, обновление blocklist, проверка целостности, переустановка сборки.
+- Раздел «Обновления»: история версий из `changelog.json`, бейдж New и попап «Что нового» после обновления.
 - Логи: `%APPDATA%\VSG-CreateWelt\logs\launcher.log`, `error.log`, `game-<timestamp>.log`.
 
 ## FPS-буст: что реально применяется
@@ -95,7 +96,7 @@ npm run dev
 npm run dist
 ```
 
-Результат: `dist\VSG-CreateWelt-1.3.0-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.3.0-portable.exe` (portable).
+Результат: `dist\VSG-CreateWelt-1.4.0-x64.exe` (NSIS-инсталлятор), `dist\VSG-CreateWelt-1.4.0-portable.exe` (portable).
 
 `npm run dist` выполняет: подготовку ресурсов → сборку renderer → генерацию ключей (если их нет) → сборку и подпись античита → сборку updater.exe → electron-builder.
 

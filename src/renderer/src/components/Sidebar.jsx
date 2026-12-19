@@ -1,23 +1,28 @@
 import React from 'react';
-import { Home, Package, Zap, Settings, ShieldCheck, ShieldAlert, Server } from 'lucide-react';
+import { Home, Package, Zap, Settings, ShieldCheck, ShieldAlert, Server, History } from 'lucide-react';
 import { t } from '../lib/i18n';
 
 const ITEMS = [
   { id: 'home', icon: Home, label: 'nav.home' },
   { id: 'mods', icon: Package, label: 'nav.mods' },
   { id: 'boost', icon: Zap, label: 'nav.boost' },
+  { id: 'updates', icon: History, label: 'nav.updates' },
   { id: 'settings', icon: Settings, label: 'nav.settings' }
 ];
 
-export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVersion }) {
+export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVersion, hasUnreadUpdates }) {
   return (
     <aside className="sidebar">
-      <div className="px-2 pb-4 mb-2">
-        <div className="text-[10px] uppercase tracking-[0.2em] text-cw-muted/70">VSG</div>
-        <div className="text-[26px] leading-none font-black tracking-tight gradient-text">CreateWelt</div>
-        <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-cw-muted/80">1.21.1 · NeoForge</div>
+      <div className="sidebar-brand">
+        <img src="./logo.png" alt="" className="sidebar-brand-logo" draggable={false} />
+        <div className="min-w-0">
+          <div className="sidebar-brand-kicker">VSG</div>
+          <div className="sidebar-brand-name">CreateWelt</div>
+          <div className="sidebar-brand-sub">1.21.1 · NeoForge</div>
+        </div>
       </div>
 
+      <div className="sidebar-nav-label">Меню</div>
       <nav className="flex flex-col gap-1">
         {ITEMS.map((item) => {
           const Icon = item.icon;
@@ -28,16 +33,17 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
               className={`nav-item ${tab === item.id ? 'active' : ''}`}
               onClick={() => onTab(item.id)}
             >
-              <Icon size={18} className="nav-icon" />
-              {t(item.label)}
+              <Icon size={17} className="nav-icon" />
+              <span>{t(item.label)}</span>
+              {item.id === 'updates' && hasUnreadUpdates ? <span className="nav-badge">New</span> : null}
             </button>
           );
         })}
       </nav>
 
       <div className="mt-auto space-y-2">
-        <div className="glass !rounded-xl px-3 py-3">
-          <div className="flex items-center gap-2 text-[11px]">
+        <div className="sidebar-status">
+          <div className="sidebar-status-row">
             {anticheatOk ? (
               <ShieldCheck size={15} className="text-emerald-400" />
             ) : (
@@ -46,19 +52,19 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
             <span className="font-semibold text-cw-text">Античит</span>
             <span className={`ml-auto status-dot ${anticheatOk ? 'bg-emerald-400 text-emerald-400' : 'bg-rose-400 text-rose-400'}`} />
           </div>
-          <div className="mt-1 text-[10px] text-cw-muted">
+          <div className="sidebar-status-hint">
             {anticheatOk ? t('home.anticheatOk') : t('home.anticheatBad')}
           </div>
         </div>
-        <div className="glass !rounded-xl px-3 py-3">
-          <div className="flex items-center gap-2 text-[11px]">
-            <Server size={15} className="text-cyan-300" />
+        <div className="sidebar-status">
+          <div className="sidebar-status-row">
+            <Server size={15} className="text-cw-accent-soft" />
             <span className="font-semibold text-cw-text">Сервер</span>
             <span className={`ml-auto status-dot ${serverOnline ? 'bg-emerald-400 text-emerald-400' : 'bg-amber-400 text-amber-400'}`} />
           </div>
-          <div className="mt-1 text-[10px] text-cw-muted truncate">createwelt.play.ski</div>
+          <div className="sidebar-status-hint truncate">createwelt.play.ski</div>
         </div>
-        <div className="px-2 pt-1 text-[10px] text-cw-muted/50 font-mono">launcher v{appVersion}</div>
+        <div className="sidebar-footer">launcher v{appVersion}</div>
       </div>
     </aside>
   );

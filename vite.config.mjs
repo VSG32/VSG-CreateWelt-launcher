@@ -20,7 +20,13 @@ export default defineConfig({
   base: './',
   publicDir: path.join(__dirname, 'src', 'renderer', 'public'),
   plugins: [react(), injectCsp],
-  resolve: { alias: { '@i18n': path.join(__dirname, 'i18n') } },
+  resolve: {
+    alias: {
+      '@i18n': path.join(__dirname, 'i18n'),
+      '@shared': path.join(__dirname, 'src', 'shared'),
+      '@changelog': path.join(__dirname, 'changelog.json')
+    }
+  },
   server: { port: 5173, strictPort: true, fs: { allow: [__dirname] } },
   build: {
     outDir: path.join(__dirname, 'dist', 'renderer'),

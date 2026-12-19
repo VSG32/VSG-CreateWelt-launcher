@@ -8,13 +8,22 @@ import AccountOnboarding from './components/AccountOnboarding';
 import Modal from './components/Modal';
 import Toast from './components/Toast';
 import UpdateBanner from './components/UpdateBanner';
+import WhatsNewModal from './components/WhatsNewModal';
 import Home from './pages/Home';
 import Mods from './pages/Mods';
 import Boost from './pages/Boost';
 import Settings from './pages/Settings';
+import Updates from './pages/Updates';
 import { vsg } from './lib/bridge';
 import { t } from './lib/i18n';
 import { BACKGROUNDS, bgUrl, pickBackground } from './lib/format';
+import changelogData from '@changelog';
+import {
+  hasUnreadUpdates,
+  markSeenPatch,
+  shouldShowWhatsNew,
+  sortReleases
+} from '@shared/changelog.mjs';
 
 const INITIAL_PROGRESS = { title: 'Проверка файлов…', percent: 0, detail: '' };
 
@@ -37,8 +46,17 @@ export default function App() {
   const [boostPrompt, setBoostPrompt] = useState(false);
   const [whitelistTarget, setWhitelistTarget] = useState(null);
   const [understand, setUnderstand] = useState(false);
+  const [whatsNew, setWhatsNew] = useState(null);
   const toastTimer = useRef(null);
   const startedRef = useRef(false);
+  const whatsNewChecked = useRef(false);
+
+  const releases = useMemo(() => sortReleases(changelogData?.releases), []);
+  const lastSeenVersion = appState?.settings?.updates?.lastSeenVersion || '';
+  const unreadUpdates = useMemo(
+    () => hasUnreadUpdates(releases, lastSeenVersion),
+    [releases, lastSeenVersion]
+  );
 
   const background = useMemo(() => {
     const ui = appState?.settings?.ui;
@@ -162,6 +180,30 @@ export default function App() {
 
   const onPlay = useCallback(() => launchPlay(false), [launchPlay]);
 
+  useEffect(() => {
+    if (!appState || whatsNewChecked.current) return;
+    if (!appState.settings?.installed) return;
+    whatsNewChecked.current = true;
+    const decision = shouldShowWhatsNew({
+      currentVersion: appState.appVersion,
+      lastSeenVersion: appState.settings?.updates?.lastSeenVersion,
+      releases
+    });
+    if (decision.show) setWhatsNew(decision.release);
+  }, [appState, releases]);
+
+  const acceptWhatsNew = useCallback(async () => {
+    const version = appState?.appVersion;
+    setWhatsNew(null);
+    if (!version) return;
+    try {
+      const saved = await vsg.saveSettings(markSeenPatch(version));
+      if (saved) setAppState((state) => (state ? { ...state, settings: saved } : state));
+    } catch (err) {
+      pushToast?.(err?.message || 'Не удалось сохранить прочитанную версию', 'error');
+    }
+  }, [appState?.appVersion, pushToast]);
+
   const disableConflictAndPlay = useCallback(async () => {
     const target = (modWarnings || []).find((w) => w.disable);
     try {
@@ -257,8 +299,6 @@ export default function App() {
   return (
     <div className="app-shell">
       <div className="app-bg" style={{ backgroundImage: `url("${background}")` }} />
-      <div className="aurora w-[420px] h-[420px] bg-cyan-500/20 -top-32 -left-24" />
-      <div className="aurora w-[520px] h-[520px] bg-fuchsia-600/20 bottom-0 right-0" style={{ animationDelay: '-6s' }} />
 
       <TitleBar
         appVersion={appState.appVersion}
@@ -281,6 +321,7 @@ export default function App() {
           anticheatOk={Boolean(anticheat?.ok)}
           serverOnline={Boolean(server?.online)}
           appVersion={appState.appVersion}
+          hasUnreadUpdates={unreadUpdates}
         />
         <main className="content">
           {tab === 'home' ? (
@@ -302,6 +343,7 @@ export default function App() {
             <Mods state={appState} onRefresh={refresh} pushToast={pushToast} onGoSettings={() => setTab('settings')} />
           ) : null}
           {tab === 'boost' ? <Boost state={appState} onRefresh={refresh} pushToast={pushToast} /> : null}
+          {tab === 'updates' ? <Updates releases={releases} appVersion={appState.appVersion} /> : null}
           {tab === 'settings' ? (
             <Settings
               state={appState}
@@ -347,7 +389,7 @@ export default function App() {
         <Modal
           title={t('home.firstBoostTitle')}
           subtitle={t('home.firstBoostText')}
-          icon={<Sparkles size={22} className="text-fuchsia-300" />}
+          icon={<Sparkles size={22} className="text-cw-accent-soft" />}
           maxWidth={480}
         >
           <div className="flex gap-2 justify-end">
@@ -460,6 +502,19 @@ export default function App() {
             </button>
           </div>
         </Modal>
+      ) : null}
+
+      {whatsNew ? (
+        <WhatsNewModal
+          release={whatsNew}
+          currentVersion={appState.appVersion}
+          onAccept={acceptWhatsNew}
+          onViewAll={() => {
+            setWhatsNew(null);
+            acceptWhatsNew();
+            setTab('updates');
+          }}
+        />
       ) : null}
 
       {splashVisible ? (

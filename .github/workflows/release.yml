@@ -108,6 +108,7 @@ jobs:
           files: |
             dist/*.exe
             latest.json
+            changelog.json
 
       - name: Verify published release
         env:

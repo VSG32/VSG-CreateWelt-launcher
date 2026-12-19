@@ -4,28 +4,30 @@ export default {
   theme: {
     extend: {
       colors: {
-        'cw-bg': '#06060f',
-        'cw-deep': '#09091a',
-        'cw-surface': '#0f0f24',
-        'cw-surface-2': '#151532',
-        'cw-primary': '#38bdf8',
-        'cw-blue': '#3b82f6',
-        'cw-secondary': '#8b5cf6',
-        'cw-accent': '#c084fc',
-        'cw-pink': '#e879f9',
-        'cw-text': '#ecebff',
-        'cw-muted': '#9aa0c5',
-        'cw-border': 'rgba(139, 92, 246, 0.18)'
+        'cw-bg': '#0C0E12',
+        'cw-deep': '#111419',
+        'cw-surface': '#161A21',
+        'cw-surface-2': '#1B2028',
+        'cw-primary': '#C8965A',
+        'cw-blue': '#8FA6B8',
+        'cw-secondary': '#C8965A',
+        'cw-accent': '#C8965A',
+        'cw-accent-soft': '#E0B77E',
+        'cw-accent-strong': '#A97842',
+        'cw-pink': '#B9854A',
+        'cw-text': '#E8E9EC',
+        'cw-muted': '#9AA0A6',
+        'cw-border': 'rgba(255, 255, 255, 0.08)'
       },
       fontFamily: {
-        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
-        display: ['Unbounded', 'Russo One', 'Segoe UI', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Consolas', 'monospace']
+        sans: ['Manrope', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'system-ui', 'sans-serif'],
+        display: ['Rubik', 'Manrope', 'Segoe UI Variable Display', 'Segoe UI', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Cascadia Mono', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glow: '0 0 36px rgba(139, 92, 246, 0.35)',
-        'glow-sm': '0 0 18px rgba(56, 189, 248, 0.25)',
-        panel: '0 24px 80px rgba(0, 0, 0, 0.55)'
+        glow: '0 10px 28px rgba(200, 150, 90, 0.16)',
+        'glow-sm': '0 6px 16px rgba(200, 150, 90, 0.12)',
+        panel: '0 18px 44px rgba(0, 0, 0, 0.34)'
       }
     }
   },

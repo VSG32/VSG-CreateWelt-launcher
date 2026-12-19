@@ -75,7 +75,8 @@ const DEFAULT_SETTINGS = {
     channel: 'stable',
     auto_check: true,
     check_interval_minutes: 60,
-    public_key_ed25519: 'tjR281+PwVfiOZX57oR5TABggiQC5fh0tVW7kpIhO+Y='
+    public_key_ed25519: 'tjR281+PwVfiOZX57oR5TABggiQC5fh0tVW7kpIhO+Y=',
+    lastSeenVersion: ''
   },
   paths: {
     gameDir: '',
