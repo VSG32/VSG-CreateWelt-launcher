@@ -75,6 +75,7 @@ function attachItem(player, item) {
     return {
       dispose,
       animate(seconds) {
+        object.position.y = -player.position.y;
         stars.forEach((star, i) => {
           const step = Math.floor(i / 3);
           const phase = (seconds / 1.12 + step / 4) % 1;
@@ -96,6 +97,9 @@ function attachItem(player, item) {
   object.position.y = head ? 0 : 6;
   object.scale.set(1, -1, -1);
   (head ? player.skin.head : player.skin.body).add(object);
+  const mount = new THREE.Group();
+  object.add(mount);
+
   const joints = [];
   const animated = [];
   for (const bone of bones) {
@@ -103,7 +107,7 @@ function attachItem(player, item) {
     joint.name = bone.name;
     joint.position.fromArray(bone.offset);
     joint.rotation.set(...bone.rotation.map(THREE.MathUtils.degToRad), 'ZYX');
-    (joints[bone.parent] || object).add(joint);
+    (joints[bone.parent] || mount).add(joint);
     joints.push(joint);
     if (bone.turn.length || bone.move.length) animated.push({ joint, bone, rest: joint.quaternion.clone() });
     const geometry = boneGeometry(bone);
@@ -115,11 +119,15 @@ function attachItem(player, item) {
   }
   return {
     dispose,
-    animate(seconds) {
+    animate(seconds, lift, shift, tilt) {
+      if (head) {
+        mount.position.set(shift, -8.55 - lift, 0);
+        mount.rotation.z = THREE.MathUtils.degToRad(tilt);
+      }
       if (!duration) return;
       const t = seconds % duration;
       for (const { joint, bone, rest } of animated) {
-        joint.position.y = bone.offset[1] - sample(bone.move, t, 1);
+        joint.position.y = bone.offset[1] - sample(bone.move, t, 1) + (head && bone.parent < 0 ? 8 : 0);
         joint.quaternion.copy(rest);
         joint.rotateY(THREE.MathUtils.degToRad(sample(bone.turn, t, 1)));
       }
@@ -131,7 +139,12 @@ function frame(viewer, width, height, wide) {
   viewer.width = width;
   viewer.height = height;
   const half = wide ? 36 : 13;
-  viewer.zoom = Math.min(0.71, 16.5 * width / (half * height));
+  const targetY = 4;
+  viewer.controls.target.set(0, targetY, 0);
+  viewer.camera.position.y -= targetY;
+  viewer.zoom = Math.min(0.54, 16.5 * width / (half * height));
+  viewer.camera.position.y += targetY;
+  viewer.controls.update();
 }
 
 export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics = [], className = '' }) {
@@ -139,6 +152,8 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
   const holderRef = useRef(null);
   const viewerRef = useRef(null);
   const attachments = useRef([]);
+  const motionRef = useRef({ mode: 'idle', start: 0 });
+  const [motion, setMotion] = useState('idle');
   const wide = useRef(false);
   const [rotating, setRotating] = useState(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const selection = normalizeCosmetics(cosmetics).join(',');
@@ -178,7 +193,7 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     });
     viewer.controls.minDistance = 18;
     viewer.controls.maxDistance = 185;
-    viewer.controls.target.set(0, 0, 0);
+    viewer.controls.target.set(0, 4, 0);
     viewer.controls.update();
     viewer.cameraLight.intensity = 0.55;
     viewer.globalLight.intensity = 2.75;
@@ -237,8 +252,28 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     });
 
     viewer.animation.speed = 0.55;
-    viewer.animation.addAnimation(() => {
-      for (const part of attachments.current) part.animate?.(performance.now() / 1000);
+    viewer.animation.addAnimation(player => {
+      const now = performance.now() / 1000;
+      const mode = motionRef.current.mode;
+      const elapsed = now - motionRef.current.start;
+      const run = mode === 'run';
+      const moving = run || mode === 'walk';
+      const stride = moving ? Math.sin(elapsed * (run ? 13 : 8)) : 0;
+      const jumpTime = mode === 'jump' ? elapsed % 1.65 : 0;
+      const airborne = Math.min(1, jumpTime / 0.72);
+      const jump = Math.sin(airborne * Math.PI);
+      const swing = stride * (run ? 0.94 : 0.48) + jump * 0.36;
+      player.skin.leftLeg.rotation.x = swing;
+      player.skin.rightLeg.rotation.x = -swing;
+      player.skin.leftArm.rotation.x = -swing;
+      player.skin.rightArm.rotation.x = swing;
+      player.position.y = jump * 4.4 + (moving ? Math.abs(stride) * 0.42 : 0);
+      const impact = jumpTime > 0.72 && jumpTime < 1.04 ? Math.sin((jumpTime - 0.72) / 0.32 * Math.PI) : 0;
+      const lift = (moving ? 0.12 + stride * stride * 0.4 : 0)
+        + Math.max(0, Math.sin(Math.min(1, jumpTime / 0.52) * Math.PI)) * 1.55 + impact * 0.52;
+      const shift = (run ? 0.68 : 0) + stride * 0.16;
+      const tilt = (run ? 5.5 : 0) + stride * 2.1;
+      for (const part of attachments.current) part.animate?.(now, lift, shift, tilt);
     });
 
     const resize = () => {
@@ -289,6 +324,10 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     const viewer = viewerRef.current;
     const holder = holderRef.current;
     if (!viewer || !ready || !holder) return;
+    if (!selection) {
+      motionRef.current = { mode: 'idle', start: 0 };
+      setMotion('idle');
+    }
     const items = selection ? selection.split(',').map(id => catalog.get(id)) : [];
     attachments.current = items.map(item => attachItem(viewer.playerObject, item));
     const wings = items.some(item => item.slot === 'wings');
@@ -309,8 +348,8 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     viewer.autoRotate = false;
     viewer.playerWrapper.rotation.y = 0;
     setRotating(false);
-    const distance = viewer.camera.position.length();
-    viewer.camera.position.set(Math.sin(angle), 0.08, Math.cos(angle)).setLength(distance);
+    const distance = viewer.camera.position.distanceTo(viewer.controls.target);
+    viewer.camera.position.set(Math.sin(angle), 0.08, Math.cos(angle)).setLength(distance).add(viewer.controls.target);
     viewer.controls.update();
   }
 
@@ -327,7 +366,17 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     <div ref={holderRef} className={`skin3d-shell ${className}`} data-cosmetics={selection}>
       <canvas ref={canvasRef} className="skin3d-canvas" />
       {skinError && <div role="alert" className="absolute top-2 inset-x-2 text-center text-xs text-amber-300">Не удалось загрузить скин. Проверьте размер PNG.</div>}
-      <div className="view-controls">
+      {selection && (
+        <div className="view-controls motion-controls" aria-label="Движение персонажа">
+          {[['idle','Покой'],['walk','Ходьба'],['run','Бег'],['jump','Прыжок']].map(([mode,label]) => (
+            <button type="button" key={mode} aria-pressed={motion === mode} onClick={() => {
+              motionRef.current = { mode, start: performance.now() / 1000 };
+              setMotion(mode);
+            }}>{label}</button>
+          ))}
+        </div>
+      )}
+      <div className="view-controls camera-controls">
         <button type="button" onClick={() => view(0)}>Спереди</button>
         <button type="button" onClick={() => view(Math.PI / 2)}>Сбоку</button>
         <button type="button" onClick={() => view(Math.PI)}>Сзади</button>

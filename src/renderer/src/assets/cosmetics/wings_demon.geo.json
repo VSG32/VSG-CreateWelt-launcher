@@ -28,7 +28,7 @@
           "cubes": []
         },
         {
-          "name": "wings demon",
+          "name": "demon_right",
           "parent": "Body",
           "pivot": [
             -2,
@@ -119,7 +119,18 @@
                   ]
                 }
               }
-            },
+            }
+          ]
+        },
+        {
+          "name": "demon_left",
+          "parent": "Body",
+          "pivot": [
+            2,
+            20.5,
+            2
+          ],
+          "cubes": [
             {
               "origin": [
                 2,

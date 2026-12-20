@@ -17,7 +17,14 @@ import java.util.HashMap;
 
 /** Local-space quads and pivots from scripts/export-cosmetics.mjs. */
 final class ReferenceCosmetics {
-    private record Quad(float[] positions, float[] uvs) {}
+    private record Quad(float[] positions, float[] uvs, Vector3f normal) {
+        private Quad {
+            // The normal is constant in bone space. Avoid allocating vectors for each blade every frame.
+            float[] p = positions;
+            normal = new Vector3f(p[3]-p[0], p[4]-p[1], p[5]-p[2])
+                .cross(p[6]-p[0], p[7]-p[1], p[8]-p[2]).normalize();
+        }
+    }
     private record Bone(int parent, float[] offset, float[] rotation, Quad[] quads, float[][] turn, float[][] move) {}
     private record Rig(Bone[] bones, float duration) {}
     record Item(String slot, String model, Rig rig) {}
@@ -78,8 +85,7 @@ final class ReferenceCosmetics {
 
     private static void draw(Quad quad, PoseStack.Pose pose, VertexConsumer vertices, int light) {
         float[] p = quad.positions, uv = quad.uvs;
-        var normal = new Vector3f(p[3]-p[0], p[4]-p[1], p[5]-p[2])
-            .cross(p[6]-p[0], p[7]-p[1], p[8]-p[2]).normalize();
+        var normal = quad.normal;
         for (int i = 0; i < 4; i++) {
             vertices.addVertex(pose.pose(), p[i*3], p[i*3+1], p[i*3+2])
                 .setColor(0xFFFFFFFF).setUv(uv[i*2], uv[i*2+1])

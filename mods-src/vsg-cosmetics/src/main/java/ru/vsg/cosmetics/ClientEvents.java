@@ -17,6 +17,7 @@ public final class ClientEvents {
     public static void onClientTick(ClientTickEvent.Post event) {
         CosmeticConfig.tick();
         StepTrail.tick(Minecraft.getInstance());
+        CrownMotion.tick(Minecraft.getInstance());
     }
 
     @SubscribeEvent

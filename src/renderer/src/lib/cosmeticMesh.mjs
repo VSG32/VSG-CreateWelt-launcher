@@ -306,16 +306,37 @@ function keyframes(track) {
   return Object.entries(track || {}).map(([t, vector]) => [Number(t), ...vector]).sort((a, b) => a[0] - b[0]);
 }
 
+// The same 2.12 s stroke for every pair. The shoulder starts the motion and
+// the outer joint follows. Deflection is limited by each model's rest angle.
+const FLAP = {
+  demon_left: [1, 0.63], demon_right: [-1, 0.63],
+  wings_neon_2: [1, 0.60], 'wings neon 1': [-1, 0.60],
+  shoulder_left: [1, 0.77], shoulder_right: [-1, 0.77],
+  fan_left: [1, 0.37], fan_right: [-1, 0.37]
+};
+const stroke = [[0,-33.5],[0.12,-29],[0.28,-17],[0.48,11.62],[0.72,15.75],
+  [0.96,12.49],[1.2,3.38],[1.52,-12.46],[1.76,-24.04],[1.96,-32.2],[2.12,-33.5]];
+const follow = [[0,1.26],[0.2,-6.5],[0.36,-8.62],[0.6,2],[0.84,12.68],
+  [1.12,17.14],[1.36,17.56],[1.6,11.71],[1.92,5.6],[2.12,1.26]];
+
+function flap(name) {
+  const pattern = FLAP[name];
+  if (!pattern) return [];
+  const [side, amplitude] = pattern;
+  const frames = name.startsWith('fan_') ? follow : stroke;
+  return frames.map(([time, angle]) => [time, 0, angle * side * amplitude, 0]);
+}
+
 export function cosmeticRig(source, slot) {
   const mesh = readCosmeticMesh(source, slot === 'hat' ? 0.04 : 0.01);
   const rig = buildRig(mesh);
   const animation = Object.values(source.animations || {})[0];
   for (const bone of rig.bones) {
     const clip = animation?.bones?.[bone.name];
-    bone.turn = keyframes(clip?.rotation);
+    bone.turn = clip?.rotation ? keyframes(clip.rotation) : flap(bone.name);
     bone.move = keyframes(clip?.position);
   }
-  return { bones: rig.bones, duration: animation?.animation_length || 0 };
+  return { bones: rig.bones, duration: animation?.animation_length || (slot === 'wings' ? 2.12 : 0) };
 }
 
 // Current Bedrock clips only animate yaw and vertical position.

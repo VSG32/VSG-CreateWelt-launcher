@@ -89,8 +89,8 @@ test('гардероб и мод используют одинаковую ге�
     }
   }
   assert.equal(items.wings_neon.rig.bones.reduce((n, b) => n + b.quads.length, 0), 28 * 6);
-  assert.deepEqual(items.wings_void.rig.bones.find(b => b.name === 'wings1').rotation, [0, 35, 0]);
-  assert.deepEqual(items.wings_cyan.rig.bones.at(-1).offset, [-2, 3.5, 2]);
+  assert.deepEqual(items.wings_void.rig.bones.find(b => b.name === 'shoulder_right').rotation, [0, 24, 0]);
+  assert.deepEqual(items.wings_cyan.rig.bones.find(b => b.name === 'demon_right').offset, [-2, 3.5, 2]);
   const crown = items.hat_crown.rig.bones[0];
   assert.deepEqual(crown.offset, [0, -8, 0]);
   assert.equal(sample(crown.turn, 1, 1), 0);

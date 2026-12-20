@@ -31,6 +31,7 @@ public final class CosmeticsRenderer extends RenderLayer<AbstractClientPlayer, P
                     default -> { continue; }
                 }
                 pose.scale(1f / 16, 1f / 16, 1f / 16);
+                if (item.slot().equals("hat")) CrownMotion.apply(pose, player, partialTick);
                 ReferenceCosmetics.render(item, pose, buffers, light, age / 20f);
             } finally {
                 pose.popPose();

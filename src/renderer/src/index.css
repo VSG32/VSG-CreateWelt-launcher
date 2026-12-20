@@ -2785,3 +2785,6 @@ button:active,
   .style-page .page-head .mt-1\.5 { display: none; }
   .cosmetic-card { min-height: 70px; padding-block: 9px; }
 }
+
+.motion-controls { top: 9px; bottom: auto; }
+.motion-controls button { white-space: nowrap; }

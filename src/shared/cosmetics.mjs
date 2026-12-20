@@ -3,7 +3,7 @@ export const COSMETICS = [
   { id: 'wings_cyan', name: 'Крылья демона', slot: 'wings', model: 'wings_demon',
     description: 'Алые перепонки и тёмные шипы', colors: ['#ff887d', '#a3324a'] },
   { id: 'wings_void', name: 'Бездна', slot: 'wings', model: 'wings_violet',
-    description: 'Фиолетовые сегменты', colors: ['#b2a1ff', '#7968cb'] },
+    description: 'Кристаллы и бирюзовые шарниры', colors: ['#b2a1ff', '#7968cb'] },
   { id: 'wings_angel', name: 'Ангельские крылья', slot: 'wings', model: 'wings_angel',
     description: 'Белые перья в движении', colors: ['#fff', '#a8bed8'] },
   { id: 'wings_neon', name: 'Неон', slot: 'wings', model: 'wings_neon',
