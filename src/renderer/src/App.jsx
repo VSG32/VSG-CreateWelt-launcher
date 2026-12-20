@@ -74,9 +74,8 @@ export default function App() {
     try {
       const state = await vsg.getState();
       setAppState(state);
-      const [ac, srv] = await Promise.all([vsg.anticheat.status(), vsg.server.status(false)]);
-      setAnticheat(ac);
-      setServer(srv);
+      vsg.anticheat.status().then(setAnticheat).catch(console.error);
+      vsg.server.status(false).then(setServer).catch(console.error);
       setPlayState((p) => ({ ...p, running: Boolean(state.gameRunning) }));
       return state;
     } catch (err) {
@@ -103,6 +102,9 @@ export default function App() {
   useEffect(() => {
     refresh().then((state) => {
       if (!state) return;
+      if (state.settings.updates?.auto_check !== false) {
+        vsg.update.check().then(setUpdateState).catch(() => {});
+      }
       setAccountMode(state.accounts.accounts.length ? 'login' : 'register');
       if (state.firstRun && !startedRef.current) {
         startedRef.current = true;
@@ -125,11 +127,6 @@ export default function App() {
       setPlayState({ active: false, title: '', error: '', running: false });
       refresh();
     });
-
-    vsg.update
-      ?.check?.()
-      .then((res) => setUpdateState(res))
-      .catch(() => {});
 
     const offUpdate = vsg.on('update:available', (p) => setUpdateState(p));
     const offUpdateProgress = vsg.on('update:progress', (p) => {
@@ -319,14 +316,16 @@ export default function App() {
         <Sidebar
           tab={tab}
           onTab={setTab}
-          anticheatOk={Boolean(anticheat?.ok)}
+          anticheatOk={anticheat?.ok}
+          serverHost={appState.settings.server.host}
           serverOnline={Boolean(server?.online)}
           appVersion={appState.appVersion}
           hasUnreadUpdates={unreadUpdates}
         />
-        <main className="content">
+        <main key={tab} className="content">
           {tab === 'home' ? (
             <Home
+              background={background}
               state={appState}
               server={server}
               anticheat={anticheat}

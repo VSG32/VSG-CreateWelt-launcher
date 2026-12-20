@@ -301,3 +301,29 @@ export function buildRig(mesh) {
   }
   return { bones };
 }
+
+function keyframes(track) {
+  return Object.entries(track || {}).map(([t, vector]) => [Number(t), ...vector]).sort((a, b) => a[0] - b[0]);
+}
+
+export function cosmeticRig(source, slot) {
+  const mesh = readCosmeticMesh(source, slot === 'hat' ? 0.04 : 0.01);
+  const rig = buildRig(mesh);
+  const animation = Object.values(source.animations || {})[0];
+  for (const bone of rig.bones) {
+    const clip = animation?.bones?.[bone.name];
+    bone.turn = keyframes(clip?.rotation);
+    bone.move = keyframes(clip?.position);
+  }
+  return { bones: rig.bones, duration: animation?.animation_length || 0 };
+}
+
+// Current Bedrock clips only animate yaw and vertical position.
+export function sample(track, t, axis) {
+  if (!track.length) return 0;
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1], b = track[i];
+    if (t <= b[0]) return a[axis + 1] + (b[axis + 1] - a[axis + 1]) * (t - a[0]) / (b[0] - a[0]);
+  }
+  return track.at(-1)[axis + 1];
+}

@@ -17,5 +17,6 @@ if (!fs.existsSync(file)) {
 
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 manifest.signature = update.signManifest(manifest, pem);
+if (!update.verifyManifestSignature(manifest)) throw new Error('Signing key does not match embedded public key');
 fs.writeFileSync(file, JSON.stringify(manifest, null, 2), 'utf8');
 console.log(`[sign-latest] signed ${file} version=${manifest.version} signature=${manifest.signature.slice(0, 16)}…`);

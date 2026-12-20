@@ -3,6 +3,7 @@ const { app, BrowserWindow, Menu, shell } = require('electron');
 const { ensureAllDirs } = require('../src/main/paths');
 const { registerIpc, setMainWindow, isGameRunning, wasQuitRequested } = require('../src/main/ipc');
 const updater = require('../src/main/updater');
+const { getSettings } = require('../src/main/store');
 const logger = require('../src/main/logger');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -71,8 +72,9 @@ async function notifyUpdate(force) {
   const target = win || BrowserWindow.getAllWindows()[0];
   if (!target || target.isDestroyed()) return;
   try {
+    if (getSettings().updates?.auto_check === false) return;
     const result = await updater.checkForUpdates({ force });
-    if (result?.enabled && (result.updateAvailable || result.blockPlay || result.ignored)) {
+    if (result?.enabled && !result.error && !result.ignored && !target.isDestroyed()) {
       target.webContents.send('update:available', result);
     }
   } catch (err) {
@@ -81,8 +83,9 @@ async function notifyUpdate(force) {
 }
 
 function scheduleUpdateChecks() {
-  setTimeout(() => notifyUpdate(false), 2600);
-  setInterval(() => notifyUpdate(true), updater.CHECK_INTERVAL_MS);
+  const minutes = Number(getSettings().updates?.check_interval_minutes);
+  const interval = minutes > 0 ? Math.min(1440, Math.max(5, minutes)) * 60000 : updater.CHECK_INTERVAL_MS;
+  setInterval(() => notifyUpdate(true), interval);
 }
 
 app.on('second-instance', () => {

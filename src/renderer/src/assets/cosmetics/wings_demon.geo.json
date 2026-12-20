@@ -15,6 +15,26 @@
             0,
             0
           ],
+          "cubes": []
+        },
+        {
+          "name": "Body",
+          "parent": "root",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "cubes": []
+        },
+        {
+          "name": "wings demon",
+          "parent": "Body",
+          "pivot": [
+            -2,
+            20.5,
+            2
+          ],
           "cubes": [
             {
               "origin": [

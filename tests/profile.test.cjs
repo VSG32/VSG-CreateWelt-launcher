@@ -54,9 +54,9 @@ test('Скины: PNG data URL, ник и модель валидируются'
 test('Косметика: каталог, лимит и фильтрация неизвестных предметов', async () => {
   const { COSMETICS, MAX_COSMETICS, normalizeCosmetics, getCosmetic } = await cosmetics();
   assert.ok(COSMETICS.length >= 6 && COSMETICS.length <= 10);
-  assert.equal(getCosmetic('halo_cyan').slot, 'halo');
+  assert.equal(getCosmetic('halo_cyan').slot, 'hat');
   const normalized = normalizeCosmetics(['halo_cyan', 'bad_id', 'wings_cyan', 'halo_emerald', 'wings_void', 'aura_cyan']);
-  assert.equal(MAX_COSMETICS, 4);
-  assert.deepEqual(normalized, ['halo_cyan', 'wings_cyan', 'aura_cyan']);
+  assert.equal(MAX_COSMETICS, 3);
+  assert.deepEqual(normalized, ['hat_crown', 'wings_cyan', 'aura_cyan']);
   assert.deepEqual(normalizeCosmetics('not-array'), []);
 });

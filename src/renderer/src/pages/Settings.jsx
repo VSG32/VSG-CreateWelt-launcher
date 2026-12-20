@@ -175,6 +175,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
     setCheckingUpdate(true);
     setUpdateResult(null);
     try {
+      await save({ update: { url: updateUrl.trim() } }, null);
       const res = await vsg.update.check({ force: true });
       setUpdateResult(res);
       if (res?.ignored || res?.error) {

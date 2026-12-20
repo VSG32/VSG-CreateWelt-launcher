@@ -192,6 +192,7 @@ export default function Style({ pushToast }) {
     }
   }
 
+  const dirty = selected.join(',') !== (cosmetics?.items || []).join(',');
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
   return (
@@ -200,10 +201,10 @@ export default function Style({ pushToast }) {
         <div>
           <div className="page-kicker">Внешний вид</div>
           <div className="h1 mt-1">Стиль</div>
-          <div className="mt-1.5 text-[12px] text-cw-muted">Скин, косметика и шейдеры — всё клиентское, сервер не затрагивается.</div>
+          <div className="mt-1.5 text-[12px] text-cw-muted">Выберите скин, примерьте аксессуары и настройте шейдеры.</div>
         </div>
         <div className="page-actions">
-          <span className="chip"><ShieldCheck size={13} /> client-side</span>
+          <span className="chip"><ShieldCheck size={13} /> На этом устройстве</span>
         </div>
       </div>
 
@@ -235,14 +236,16 @@ export default function Style({ pushToast }) {
             />
             <div className="mt-3 flex items-center justify-between text-[10px] text-cw-muted">
               <span>{skins?.nick ? `Аккаунт: ${skins.nick}` : 'Аккаунт не выбран'}</span>
-              <span className={skins?.applied ? 'text-emerald-400' : 'text-amber-400'}>
-                {skins?.applied ? 'Применён в игре' : 'Не применён'}
-              </span>
+              {tab === 'skin' ? (
+                <span className={skins?.applied ? 'text-emerald-400' : 'text-cw-muted'}>
+                  {pendingSkin !== null || pendingCape !== null ? 'Изменения не сохранены' : skins?.applied ? 'Применён в игре' : 'Стандартный скин'}
+                </span>
+              ) : <span>{dirty ? 'Примерка' : cosmeticEnabled ? 'Сохранено' : 'Отключено в игре'}</span>}
             </div>
             <div className="mt-1 text-[9px] leading-relaxed text-cw-muted">
               {tab === 'skin'
                 ? 'Скин и плащ применяются сразу после сохранения.'
-                : 'Косметика обновляется в превью сразу, до нажатия «Сохранить».'}
+                : 'Перетаскивайте мышью для вращения. Колесо меняет масштаб.'}
             </div>
           </section>
 
@@ -293,8 +296,8 @@ export default function Style({ pushToast }) {
               <section className="glass p-4 flex items-center gap-3">
                 <div className="updates-toolbar-icon"><Sparkles size={16} /></div>
                 <div className="min-w-0 flex-1">
-                  <div className="updates-toolbar-title">Косметика видна только игрокам с лаунчером и модом VSG-Cosmetics</div>
-                  <div className="updates-toolbar-sub">Мод рендерит предметы по UUID/нику из локального конфига или HTTP-endpoint.</div>
+                  <div className="updates-toolbar-title">Показывать косметику в игре</div>
+                  <div className="updates-toolbar-sub">Для каждого места можно выбрать один предмет. Примерка доступна до сохранения.</div>
                 </div>
                 <button type="button" className={`toggle ${cosmeticEnabled ? 'on' : ''}`} onClick={toggleCosmeticsEnabled} aria-label="Косметика" />
               </section>
@@ -304,7 +307,7 @@ export default function Style({ pushToast }) {
                   const Icon = ICONS[item.slot] || Sparkles;
                   const active = selectedSet.has(item.id);
                   return (
-                    <button key={item.id} type="button" className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
+                    <button key={item.id} type="button" aria-pressed={active} className={`cosmetic-card ${active ? 'on' : ''}`} onClick={() => toggleCosmetic(item.id)}>
                       <div className="cosmetic-swatch" style={{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }}>
                         <Icon size={20} />
                       </div>

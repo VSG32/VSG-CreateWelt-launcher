@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.78'
 }
 
-version = '1.0.2'
+version = '1.0.3'
 group = 'ru.vsg'
 base {
     archivesName = 'vsg-cosmetics'
@@ -44,4 +44,18 @@ jar {
             'Implementation-Vendor': 'VSG'
         )
     }
+}
+
+def wardrobe = layout.buildDirectory.dir('generated/wardrobe')
+tasks.register('exportWardrobe', Exec) {
+    inputs.files('../../scripts/export-cosmetics.mjs', '../../src/shared/cosmetics.mjs',
+            '../../src/renderer/src/lib/cosmeticMesh.mjs')
+    inputs.dir('../../src/renderer/src/assets/cosmetics')
+    outputs.dir(wardrobe)
+    commandLine 'node', '../../scripts/export-cosmetics.mjs', wardrobe.get().asFile
+}
+
+processResources {
+    dependsOn exportWardrobe
+    from(wardrobe) { into 'assets/vsgcosmetics' }
 }

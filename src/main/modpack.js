@@ -3,7 +3,8 @@ const path = require('path');
 const extract = require('extract-zip');
 const { paths, resourcesDir } = require('./paths');
 const { getSettings } = require('./store');
-const { getJson, download, hashFile } = require('./http');
+const { hashFile } = require('./http');
+const { latestUrl, releaseJson, releaseDownload } = require('./github');
 const { sha256File } = require('./crypto');
 const logger = require('./logger');
 
@@ -194,12 +195,12 @@ async function ensureModpack(instanceName = 'CreateWelt', { onProgress, force = 
 async function ensureModpackFromRemote(instanceName = 'CreateWelt', { onProgress, force = false } = {}) {
   const settings = getSettings();
   const repo = settings.updates?.modpack_repo || 'VSG32/VSG-CreateWelt-modpack';
-  const base = `https://github.com/${repo}/releases/latest/download`;
-  const manifest = await getJson(`${base}/modpack.json`, { timeoutMs: 30000 });
+  const manifest = await releaseJson(latestUrl(repo, 'modpack.json'), { timeoutMs: 30000 });
   if (!manifest || !Array.isArray(manifest.files) || manifest.files.length === 0) {
     throw new Error('modpack.json с GitHub не содержит списка файлов.');
   }
-  const version = manifest.pack_version || '1.0.0';
+  const version = manifest.pack_version;
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Некорректная версия модпака.');
   const gd = resolveGameDir(instanceName);
   ensureBaseFiles(instanceName);
   const marker = readMarker(instanceName);
@@ -213,7 +214,7 @@ async function ensureModpackFromRemote(instanceName = 'CreateWelt', { onProgress
   fs.mkdirSync(downloads, { recursive: true });
   const zipPath = path.join(downloads, `modpack-${version}.zip`);
   if (onProgress) onProgress({ phase: 'modpack-download', percent: 0 });
-  await download(`${base}/modpack.zip`, zipPath, {
+  await releaseDownload(`https://github.com/${repo}/releases/download/pack-v${version}/modpack.zip`, zipPath, {
     force: true,
     onProgress: (received, total) => {
       if (onProgress) {

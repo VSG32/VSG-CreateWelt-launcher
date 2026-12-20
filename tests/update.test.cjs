@@ -95,3 +95,43 @@ test('негативный тест: неверный sha256 файла не п�
   assert.equal(await verifyFileSha256(file, good), true);
   assert.equal(await verifyFileSha256(file, 'deadbeef'), false);
 });
+
+test('обязательный релиз не блокирует уже обновлённый лаунчер', () => {
+  const manifest = signed({ version: '1.5.5', mandatory: true });
+  for (const version of ['1.5.5', '1.6.0']) {
+    assert.equal(evaluateUpdate(manifest, version, publicB64).blockPlay, false);
+  }
+});
+
+test('portable обновляет исходный exe, установленный клиент выбирает NSIS', () => {
+  const { installation } = require('../src/main/update');
+  assert.deepEqual(installation('temp.exe', { PORTABLE_EXECUTABLE_FILE: 'my launcher.exe' }),
+    { kind: 'portable', target: 'my launcher.exe' });
+  assert.deepEqual(installation('installed.exe', {}), { kind: 'installer', target: 'installed.exe' });
+});
+
+test('источник обновлений понимает адрес GitHub, owner/repo и отдельный манифест', () => {
+  const { manifestUrl } = require('../src/main/github');
+  const target = 'https://github.com/Test/Launcher/releases/latest/download/latest.json';
+  for (const url of ['Test/Launcher', 'https://github.com/Test/Launcher.git', 'https://github.com/Test/Launcher/releases/latest']) {
+    assert.equal(manifestUrl({ update: { url } }), target);
+  }
+  assert.equal(manifestUrl({ updates: { github_repo: 'Test/Launcher' } }), target);
+  assert.equal(manifestUrl({}, 'https://updates.test/latest.json'), 'https://updates.test/latest.json');
+});
+
+test('GitHub API возвращает latest.json при недоступности прямой ссылки', async t => {
+  const { releaseJson } = require('../src/main/github');
+  const manifest = signed({ version: '1.5.5' });
+  const calls = [];
+  t.mock.method(global, 'fetch', async (url, opts) => {
+    calls.push(url);
+    if (calls.length === 1) return new Response('', { status: 503 });
+    if (calls.length === 2) return Response.json({ assets: [{ name: 'latest.json', id: 21 }] });
+    assert.equal(opts.headers.Accept, 'application/octet-stream');
+    return Response.json(manifest);
+  });
+  const data = await releaseJson('https://github.com/Test/Launcher/releases/latest/download/latest.json');
+  assert.equal(calls[2], 'https://api.github.com/repos/Test/Launcher/releases/assets/21');
+  assert.equal(evaluateUpdate(data, '1.5.4', publicB64).updateAvailable, true);
+});

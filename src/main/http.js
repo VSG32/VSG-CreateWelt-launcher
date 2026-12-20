@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const logger = require('./logger');
+
 
 const USER_AGENT = 'VSG-CreateWelt/1.0 (+https://createwelt.play.ski)';
 
@@ -33,7 +33,7 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
       lastErr = err;
       if (i < attempts) {
         const wait = 500 * 2 ** (i - 1) + Math.floor(Math.random() * 400);
-        logger.warn(`Повтор ${i}/${attempts} для ${url} через ${wait} мс:`, err.message);
+        require('./logger').warn(`Повтор ${i}/${attempts} для ${url} через ${wait} мс:`, err.message);
         await sleep(wait);
       }
     }
@@ -94,7 +94,7 @@ async function download(url, dest, options = {}) {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const tmp = `${dest}.part-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
     try {
-      const res = await fetchWithRetry(url, { timeoutMs: options.timeoutMs || 600000 }, 1);
+      const res = await fetchWithRetry(url, { headers: options.headers, timeoutMs: options.timeoutMs || 600000 }, 1);
       const total = Number(res.headers.get('content-length')) || size || 0;
       let received = 0;
       let lastReport = 0;
@@ -104,6 +104,7 @@ async function download(url, dest, options = {}) {
       await new Promise((resolve, reject) => {
         const out = fs.createWriteStream(tmp);
         const reader = res.body.getReader();
+        out.on('error', (err) => { reader.cancel().catch(() => {}); finish(reject, err); });
         let settled = false;
         const finish = (fn, arg) => {
           if (settled) return;
@@ -172,7 +173,7 @@ async function download(url, dest, options = {}) {
       }
       if (attempt < attempts) {
         const wait = 800 * 2 ** (attempt - 1) + Math.floor(Math.random() * 500);
-        logger.warn(`Ошибка загрузки (попытка ${attempt}/${attempts}) ${url}: ${err.message}. Повтор через ${wait} мс`);
+        require('./logger').warn(`Ошибка загрузки (попытка ${attempt}/${attempts}) ${url}: ${err.message}. Повтор через ${wait} мс`);
         await sleep(wait);
       }
     }

@@ -53,7 +53,7 @@ export default function AccountHud({ accounts, onAccount, onRefresh, pushToast }
     <div className="acct-hud">
       <div className="acct-hud-top">
         <div className="section-title !text-[14px]">Аккаунт</div>
-        <span className={`acct-status ml-auto ${active ? 'on' : ''}`}>{active ? 'offline · активен' : 'гость'}</span>
+        <span className={`acct-status ml-auto ${active ? 'on' : ''}`}>{active ? 'локальный' : 'гость'}</span>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onAccount}>
           {active ? <Settings2 size={12} /> : <UserPlus size={12} />}
           {active ? 'Управление' : t('home.login')}

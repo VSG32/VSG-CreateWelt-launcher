@@ -1,7 +1,7 @@
 {
   "name": "vsg-createwelt-launcher",
   "productName": "VSG-CreateWelt",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "VSG-CreateWelt launcher for Minecraft 1.21.1 (NeoForge, offline mode)",
   "main": "electron/main.js",
   "author": "VSG",
@@ -18,7 +18,7 @@
     "sign": "node scripts/sign-anticheat.mjs",
     "prestart": "npm run build:renderer",
     "start": "electron .",
-    "dist": "npm run build:renderer && npm run keys:init && npm run build:anticheat && npm run sign && npm run build:updater && electron-builder --win nsis portable",
+    "dist": "npm run build:renderer && npm run build:anticheat && npm run sign && npm run build:updater && electron-builder --win nsis portable",
     "dist:dir": "npm run build:renderer && electron-builder --dir",
     "test": "node --test tests/"
   },

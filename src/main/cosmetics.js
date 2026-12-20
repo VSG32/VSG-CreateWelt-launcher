@@ -70,6 +70,7 @@ async function syncModConfig(extraPlayers = null) {
     }
   }
 
+  for (const [name, ids] of Object.entries(players)) players[name] = await normalize(ids);
   const config = {
     enabled: settings.cosmetics?.enabled !== false,
     updatedAt: new Date().toISOString(),

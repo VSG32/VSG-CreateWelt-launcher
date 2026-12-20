@@ -18,16 +18,16 @@ internal static class Program
         var newFile = opts.GetValueOrDefault("new") ?? "";
         var target = opts.GetValueOrDefault("target") ?? "";
         var expectedSha = opts.GetValueOrDefault("sha256") ?? "";
-        var extraArgs = opts.GetValueOrDefault("args") ?? "";
+        var kind = opts.GetValueOrDefault("kind");
 
-        if (string.IsNullOrWhiteSpace(newFile) || string.IsNullOrWhiteSpace(target))
+        if (kind is not ("installer" or "portable") || expectedSha.Length != 64 || string.IsNullOrWhiteSpace(newFile) || string.IsNullOrWhiteSpace(target))
         {
-            Log("ERROR missing --new or --target");
+            Log("ERROR invalid update arguments");
             return 1;
         }
 
         Log($"START pid={pid} new={newFile} target={target}");
-        WaitForProcess(pid, TimeSpan.FromSeconds(120));
+        if (!WaitForProcess(pid, TimeSpan.FromSeconds(120))) return 6;
 
         if (!File.Exists(newFile))
         {
@@ -45,10 +45,22 @@ internal static class Program
                 return 3;
             }
 
-            var isPortable = Path.GetFileName(newFile).Contains("portable", StringComparison.OrdinalIgnoreCase);
+            var isPortable = kind == "portable";
             if (isPortable)
             {
-                File.Copy(newFile, target, true);
+                // The portable NSIS wrapper can still hold its file after Electron exits.
+                var pending = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    File.Copy(newFile, pending);
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        try { File.Move(pending, target, true); break; }
+                        catch (IOException) when (attempt < 60) { Thread.Sleep(500); }
+                        catch (UnauthorizedAccessException) when (attempt < 60) { Thread.Sleep(500); }
+                    }
+                }
+                finally { if (File.Exists(pending)) File.Delete(pending); }
                 Log("PORTABLE copied over target");
             }
             else
@@ -86,7 +98,9 @@ internal static class Program
             if (File.Exists(target))
             {
                 var start = new ProcessStartInfo { FileName = target, UseShellExecute = false };
-                foreach (var arg in SplitArgs(extraArgs)) start.ArgumentList.Add(arg);
+                start.ArgumentList.Add("--updated");
+                start.Environment.Remove("PORTABLE_EXECUTABLE_FILE");
+                start.Environment.Remove("PORTABLE_EXECUTABLE_DIR");
                 Process.Start(start);
                 Log("STARTED app");
             }
@@ -125,64 +139,23 @@ internal static class Program
         return result;
     }
 
-    private static void WaitForProcess(string pidText, TimeSpan timeout)
+    private static bool WaitForProcess(string pidText, TimeSpan timeout)
     {
-        if (!int.TryParse(pidText, out var pid) || pid <= 0) return;
+        if (!int.TryParse(pidText, out var pid) || pid <= 0) return false;
         try
         {
             using var process = Process.GetProcessById(pid);
-            var started = DateTime.UtcNow;
-            while (!process.HasExited && DateTime.UtcNow - started < timeout)
-            {
-                Thread.Sleep(500);
-            }
-            if (!process.HasExited)
-            {
-                Log($"WARN pid {pid} still running after timeout; continuing");
-            }
+            if (process.WaitForExit((int)timeout.TotalMilliseconds)) return true;
+            Log($"ERROR pid {pid} still running after timeout");
+            return false;
         }
-        catch
-        {
-            // Process already gone.
-        }
+        catch (ArgumentException) { return true; }
     }
 
     private static string Sha256(string file)
     {
         using var stream = File.OpenRead(file);
         return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-    }
-
-    private static IEnumerable<string> SplitArgs(string input)
-    {
-        if (string.IsNullOrWhiteSpace(input)) yield break;
-        var current = new StringBuilder();
-        var quote = '\0';
-        foreach (var ch in input)
-        {
-            if (quote != '\0')
-            {
-                if (ch == quote) quote = '\0';
-                else current.Append(ch);
-            }
-            else if (ch == '"' || ch == '\'')
-            {
-                quote = ch;
-            }
-            else if (char.IsWhiteSpace(ch))
-            {
-                if (current.Length > 0)
-                {
-                    yield return current.ToString();
-                    current.Clear();
-                }
-            }
-            else
-            {
-                current.Append(ch);
-            }
-        }
-        if (current.Length > 0) yield return current.ToString();
     }
 
     private static void Log(string line)

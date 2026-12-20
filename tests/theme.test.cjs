@@ -49,7 +49,7 @@ test('v1.5.1: 3D-превью скина и косметики подключе�
   assert.match(css, /\.skin3d-shell/);
   assert.match(css, /\.cosmetics-layout/);
   assert.match(component, /from 'skinview3d'/);
-  assert.match(component, /createHalo|createWings|createHat|createAura/);
+  assert.match(component, /attachItem/);
   assert.ok(pkg.dependencies.skinview3d);
 });
 test('v1.5.2: официальный Стив 64×64 вместо процедурной заглушки', () => {
@@ -65,43 +65,35 @@ test('v1.5.2: официальный Стив 64×64 вместо процеду
   assert.match(component, /CylinderGeometry/);
   assert.match(component, /skin3d-shell/);
 });
-test('v1.5.3: 2D-косметика с текстурами из референса и DoubleSide', () => {
-  const assets = path.join(root, 'src', 'renderer', 'src', 'assets', 'cosmetics');
-  for (const name of ['halo.png', 'wings.png', 'aura.png']) {
-    const bytes = fs.readFileSync(path.join(assets, name));
-    assert.equal(bytes.readUInt32BE(16), 160);
-    assert.equal(bytes.readUInt32BE(20), 160);
+
+test('гардероб и мод используют одинаковую геометрию, анимацию и PNG', async t => {
+  const { COSMETICS } = await import('../src/shared/cosmetics.mjs');
+  const { cosmeticRig, sample } = await import('../src/renderer/src/lib/cosmeticMesh.mjs');
+  const output = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'vsg-export-'));
+  t.after(() => fs.rmSync(output, { recursive: true, force: true }));
+  require('node:child_process').execFileSync(process.execPath, [path.join(root, 'scripts/export-cosmetics.mjs'), output]);
+  const { items } = JSON.parse(fs.readFileSync(path.join(output, 'wardrobe.json')));
+  const assets = path.join(root, 'src/renderer/src/assets/cosmetics');
+  for (const { id, model, slot } of COSMETICS) {
+    const png = model + '.png';
+    assert.deepEqual(fs.readFileSync(path.join(output, 'textures/cosmetic', png)), fs.readFileSync(path.join(assets, png)));
+    if (slot === 'aura') continue;
+    const source = JSON.parse(fs.readFileSync(path.join(assets, model + '.geo.json')));
+    const rig = cosmeticRig(source, slot);
+    assert.deepEqual(items[id].rig, rig);
+    assert.ok(rig.bones.some(b => b.quads.length));
+    for (const [i, bone] of rig.bones.entries()) {
+      assert.ok(bone.parent < i);
+      assert.ok(bone.offset.every(Number.isFinite));
+      for (const quad of bone.quads) assert.ok([...quad.positions, ...quad.uvs].every(Number.isFinite));
+    }
   }
-  const crown = fs.readFileSync(path.join(assets, 'crown.png'));
-  assert.ok([64, 160].includes(crown.readUInt32BE(16)));
-  const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
-  assert.match(component, /PlaneGeometry/);
-  assert.match(component, /THREE\.DoubleSide/);
-  assert.match(component, /THREE\.NearestFilter/);
-  assert.match(component, /THREE\.AdditiveBlending/);
-  assert.doesNotMatch(component, /ExtrudeGeometry/);
-  const renderer = fs.readFileSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'java', 'ru', 'vsg', 'cosmetics', 'ReferenceCosmetics.java'), 'utf8');
-  assert.match(renderer, /entityTranslucentEmissive/);
-  assert.match(renderer, /textures\/cosmetic\/wings_demon\.png/);
-  assert.match(renderer, /textures\/cosmetic\/crown\.png/);
-  assert.ok(fs.existsSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'resources', 'assets', 'vsgcosmetics', 'textures', 'cosmetic', 'aura.png')));
-});
-test('v1.5.4: реальные Bedrock-модели и текстуры из референса', () => {
-  const assets = path.join(root, 'src', 'renderer', 'src', 'assets', 'cosmetics');
-  for (const name of ['wings_demon.geo.json', 'wings_violet.geo.json', 'crown.geo.json', 'wings_demon.png', 'crown.png']) {
-    const file = path.join(assets, name);
-    assert.ok(fs.existsSync(file), `${name} missing`);
-    assert.ok(fs.statSync(file).size > 100, `${name} empty`);
-  }
-  const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
-  assert.match(component, /readCosmeticMesh/);
-  assert.match(component, /wings_demon\.geo\.json/);
-  assert.match(component, /wings_violet\.geo\.json/);
-  assert.match(component, /crown\.geo\.json/);
-  assert.doesNotMatch(component, /ExtrudeGeometry/);
-  const mod = fs.readFileSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'java', 'ru', 'vsg', 'cosmetics', 'ReferenceCosmetics.java'), 'utf8');
-  assert.match(mod, /minecraft:geometry/);
-  assert.match(mod, /wings_demon/);
-  assert.ok(fs.existsSync(path.join(root, 'mods-src', 'vsg-cosmetics', 'src', 'main', 'resources', 'assets', 'vsgcosmetics', 'cosmetics', 'wings_demon.geo.json')));
-  assert.ok(fs.existsSync(path.join(root, 'docs', 'cosmetics-transfer.md')));
+  assert.equal(items.wings_neon.rig.bones.reduce((n, b) => n + b.quads.length, 0), 28 * 6);
+  assert.deepEqual(items.wings_void.rig.bones.find(b => b.name === 'wings1').rotation, [0, 35, 0]);
+  assert.deepEqual(items.wings_cyan.rig.bones.at(-1).offset, [-2, 3.5, 2]);
+  const crown = items.hat_crown.rig.bones[0];
+  assert.deepEqual(crown.offset, [0, -8, 0]);
+  assert.equal(sample(crown.turn, 1, 1), 90);
+  assert.equal(sample(crown.move, 0.5, 1), 0.15);
+  assert.equal(items.wings_angel.rig.duration, 2.12);
 });

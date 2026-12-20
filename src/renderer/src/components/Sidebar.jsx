@@ -11,7 +11,7 @@ const ITEMS = [
   { id: 'settings', icon: Settings, label: 'nav.settings' }
 ];
 
-export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVersion, hasUnreadUpdates }) {
+export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, serverHost, appVersion, hasUnreadUpdates }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -23,7 +23,7 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
         </div>
       </div>
 
-      <div className="sidebar-nav-label">Меню</div>
+      <div className="sidebar-nav-label">Лаунчер</div>
       <nav className="flex flex-col gap-1">
         {ITEMS.map((item) => {
           const Icon = item.icon;
@@ -32,11 +32,12 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
               key={item.id}
               type="button"
               className={`nav-item ${tab === item.id ? 'active' : ''}`}
+              aria-current={tab === item.id ? 'page' : undefined}
               onClick={() => onTab(item.id)}
             >
               <Icon size={17} className="nav-icon" />
               <span>{t(item.label)}</span>
-              {item.id === 'updates' && hasUnreadUpdates ? <span className="nav-badge">New</span> : null}
+              {item.id === 'updates' && hasUnreadUpdates ? <span className="nav-badge">Новое</span> : null}
             </button>
           );
         })}
@@ -45,16 +46,16 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
       <div className="mt-auto space-y-2">
         <div className="sidebar-status">
           <div className="sidebar-status-row">
-            {anticheatOk ? (
+            {anticheatOk == null ? <ShieldCheck size={15} /> : anticheatOk ? (
               <ShieldCheck size={15} className="text-emerald-400" />
             ) : (
               <ShieldAlert size={15} className="text-rose-400" />
             )}
             <span className="font-semibold text-cw-text">Античит</span>
-            <span className={`ml-auto status-dot ${anticheatOk ? 'bg-emerald-400 text-emerald-400' : 'bg-rose-400 text-rose-400'}`} />
+            <span className={`ml-auto status-dot ${anticheatOk == null ? 'bg-slate-400' : anticheatOk ? 'bg-emerald-400 text-emerald-400' : 'bg-rose-400 text-rose-400'}`} />
           </div>
           <div className="sidebar-status-hint">
-            {anticheatOk ? t('home.anticheatOk') : t('home.anticheatBad')}
+            {anticheatOk == null ? 'Проверяем…' : anticheatOk ? t('home.anticheatOk') : t('home.anticheatBad')}
           </div>
         </div>
         <div className="sidebar-status">
@@ -63,7 +64,7 @@ export default function Sidebar({ tab, onTab, anticheatOk, serverOnline, appVers
             <span className="font-semibold text-cw-text">Сервер</span>
             <span className={`ml-auto status-dot ${serverOnline ? 'bg-emerald-400 text-emerald-400' : 'bg-amber-400 text-amber-400'}`} />
           </div>
-          <div className="sidebar-status-hint truncate">createwelt.play.ski</div>
+          <div className="sidebar-status-hint truncate">{serverHost}</div>
         </div>
         <div className="sidebar-footer">launcher v{appVersion}</div>
       </div>

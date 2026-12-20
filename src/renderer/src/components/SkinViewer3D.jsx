@@ -3,18 +3,11 @@ import * as THREE from 'three';
 import { IdleAnimation, SkinViewer } from 'skinview3d';
 import { COSMETICS, normalizeCosmetics } from '@shared/cosmetics.mjs';
 import defaultSkin from '../assets/default-skin.png';
-import haloTexture from '../assets/cosmetics/halo.png';
-import wingsTexture from '../assets/cosmetics/wings.png';
-import crownTexture from '../assets/cosmetics/crown.png';
-import auraTexture from '../assets/cosmetics/aura.png';
-import wingsDemonGeo from '../assets/cosmetics/wings_demon.geo.json';
-import wingsDemonTexture from '../assets/cosmetics/wings_demon.png';
-import wingsVioletGeo from '../assets/cosmetics/wings_violet.geo.json';
-import wingsVioletTexture from '../assets/cosmetics/wings_violet.png';
-import crownGeo from '../assets/cosmetics/crown.geo.json';
-import { readCosmeticMesh } from '../lib/cosmeticMesh';
+import { cosmeticRig, sample } from '../lib/cosmeticMesh.mjs';
 
-const COSMETIC_MAP = new Map(COSMETICS.map((item) => [item.id, item]));
+const models = import.meta.glob('../assets/cosmetics/*.geo.json', { eager: true, import: 'default' });
+const textures = import.meta.glob('../assets/cosmetics/*.png', { eager: true, import: 'default' });
+const catalog = new Map(COSMETICS.map(item => [item.id, item]));
 
 function disposeObject(object) {
   object.traverse((child) => {
@@ -28,63 +21,12 @@ function disposeObject(object) {
   });
 }
 
-const COSMETIC_TEXTURES = {
-  halo: haloTexture,
-  wings: wingsTexture,
-  hat: crownTexture,
-  aura: auraTexture
-};
-
-const textureCache = new Map();
-
-function textureFor(shape) {
-  if (textureCache.has(shape)) return textureCache.get(shape);
-  const texture = new THREE.TextureLoader().load(COSMETIC_TEXTURES[shape]);
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
+function loadTexture(model) {
+  const texture = new THREE.TextureLoader().load(textures['../assets/cosmetics/' + model + '.png']);
+  texture.magFilter = texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  textureCache.set(shape, texture);
-  return texture;
-}
-
-function cosmeticMaterial(shape, color, additive = false) {
-  const tint = new THREE.Color(color || '#ffffff');
-  if (additive) tint.multiplyScalar(2.2);
-  return new THREE.MeshBasicMaterial({
-    map: textureFor(shape),
-    color: tint,
-    transparent: true,
-    opacity: 0.95,
-    side: THREE.DoubleSide,
-    alphaTest: 0.15,
-    depthWrite: false,
-    toneMapped: false,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
-  });
-}
-
-const REFERENCE_MODELS = {
-  wings_cyan: { geo: wingsDemonGeo, texture: wingsDemonTexture, attach: 'body', position: [0, 13, 0], scale: [0.9, 0.9, -0.9], kind: 'wings' },
-  wings_emerald: { geo: wingsDemonGeo, texture: wingsDemonTexture, attach: 'body', position: [0, 13, 0], scale: [0.9, 0.9, -0.9], kind: 'wings' },
-  wings_void: { geo: wingsVioletGeo, texture: wingsVioletTexture, attach: 'body', position: [0, 22, 0], scale: [0.9, 0.9, -0.9], kind: 'wings' },
-  hat_crown: { geo: crownGeo, texture: crownTexture, attach: 'head', position: [0, 12, 0], scale: [1.1, 1.1, -1.1], kind: 'hat' },
-  halo_cyan: { geo: crownGeo, texture: crownTexture, attach: 'head', position: [0, 12, 0], scale: [1.2, 1.2, -1.2], kind: 'halo' },
-  halo_emerald: { geo: crownGeo, texture: crownTexture, attach: 'head', position: [0, 12, 0], scale: [1.2, 1.2, -1.2], kind: 'halo' },
-  halo_amber: { geo: crownGeo, texture: crownTexture, attach: 'head', position: [0, 12, 0], scale: [1.2, 1.2, -1.2], kind: 'halo' }
-};
-
-const modelTextureCache = new Map();
-
-function modelTexture(url) {
-  if (modelTextureCache.has(url)) return modelTextureCache.get(url);
-  const texture = new THREE.TextureLoader().load(url);
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  modelTextureCache.set(url, texture);
+  // SkinViewer disables Three color management and renders its skin atlas without conversion.
+  texture.colorSpace = THREE.NoColorSpace;
   return texture;
 }
 
@@ -110,115 +52,83 @@ function boneGeometry(bone) {
   return geometry;
 }
 
-function buildReferenceModel(def) {
-  const mesh = readCosmeticMesh(def.geo, 0.02);
-  if (!mesh) return null;
-  const quads = mesh.bones.flatMap((bone) => bone.quads);
-  if (!quads.length) return null;
-  const positions = new Float32Array(quads.length * 18);
-  const uvs = new Float32Array(quads.length * 12);
-  let at = 0;
-  let uvAt = 0;
-  for (const quad of quads) {
-    for (const corner of [0, 1, 2, 0, 2, 3]) {
-      positions[at++] = quad.positions[corner * 3];
-      positions[at++] = quad.positions[corner * 3 + 1];
-      positions[at++] = quad.positions[corner * 3 + 2];
-      uvs[uvAt++] = quad.uvs[corner * 2];
-      uvs[uvAt++] = 1 - quad.uvs[corner * 2 + 1];
+function attachItem(player, item) {
+  const map = loadTexture(item.model);
+  const object = new THREE.Group();
+  object.name = item.id;
+  const dispose = () => {
+    object.removeFromParent();
+    disposeObject(object);
+    map.dispose();
+  };
+  if (item.slot === 'aura') {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -15.9;
+    floor.renderOrder = 3;
+    object.add(floor);
+    player.add(object);
+    return { dispose };
+  }
+
+  const source = models['../assets/cosmetics/' + item.model + '.geo.json'];
+  const { bones, duration } = cosmeticRig(source, item.slot);
+  const material = new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide });
+  // skinview3d centres the body six pixels below the neck. Minecraft uses the neck as origin.
+  const head = item.slot === 'hat';
+  object.position.y = head ? 0 : 6;
+  object.scale.set(1, -1, -1);
+  (head ? player.skin.head : player.skin.body).add(object);
+  const joints = [];
+  const animated = [];
+  for (const bone of bones) {
+    const joint = new THREE.Group();
+    joint.name = bone.name;
+    joint.position.fromArray(bone.offset);
+    joint.rotation.set(...bone.rotation.map(THREE.MathUtils.degToRad), 'ZYX');
+    (joints[bone.parent] || object).add(joint);
+    joints.push(joint);
+    if (bone.turn.length || bone.move.length) animated.push({ joint, bone, rest: joint.quaternion.clone() });
+    const geometry = boneGeometry(bone);
+    if (geometry) {
+      const part = new THREE.Mesh(geometry, material);
+      part.castShadow = part.receiveShadow = true;
+      joint.add(part);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geometry.computeVertexNormals();
-  const material = new THREE.MeshLambertMaterial({
-    map: modelTexture(def.texture),
-    transparent: true,
-    alphaTest: 0.05,
-    side: THREE.DoubleSide
-  });
-  const root = new THREE.Group();
-  const [sx, sy, sz] = def.scale || [1, 1, -1];
-  root.scale.set(sx, sy, sz);
-  root.position.set(def.position?.[0] || 0, def.position?.[1] || 0, def.position?.[2] || 0);
-  root.userData.kind = def.kind;
-  root.name = 'vsg-cosmetic-' + def.kind;
-  root.add(new THREE.Mesh(geometry, material));
-  return { object: root, attach: def.attach || 'playerObject', kind: def.kind };
-}
-function createHalo(item) {
-  const group = new THREE.Group();
-  group.userData.kind = 'halo';
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), cosmeticMaterial('halo', '#ffffff', true));
-  plane.rotation.x = -Math.PI / 2;
-  plane.renderOrder = 5;
-  group.add(plane);
-  group.position.set(0, 17.7, 0);
-  return group;
+  return {
+    dispose,
+    animate(seconds) {
+      if (!duration) return;
+      const t = seconds % duration;
+      for (const { joint, bone, rest } of animated) {
+        joint.position.y = bone.offset[1] - sample(bone.move, t, 1);
+        joint.quaternion.copy(rest);
+        joint.rotateY(THREE.MathUtils.degToRad(sample(bone.turn, t, 1)));
+      }
+    }
+  };
 }
 
-function createWings(item) {
-  const group = new THREE.Group();
-  group.userData.kind = 'wings';
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), cosmeticMaterial('wings', '#ffffff', false));
-  plane.rotation.y = Math.PI;
-  plane.renderOrder = 4;
-  group.add(plane);
-  group.position.set(0, 3.8, -2.75);
-  return group;
-}
-
-function createHat(item) {
-  const group = new THREE.Group();
-  group.userData.kind = 'hat';
-  const geometry = new THREE.PlaneGeometry(7, 5.0);
-  for (let index = 0; index < 2; index += 1) {
-    const plane = new THREE.Mesh(geometry, cosmeticMaterial('hat', '#ffffff', false));
-    plane.rotation.y = index * Math.PI / 2;
-    plane.renderOrder = 4;
-    group.add(plane);
-  }
-  group.position.set(0, 17.8, 0);
-  return group;
-}
-
-function createAura(item) {
-  const group = new THREE.Group();
-  group.userData.kind = 'aura';
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), cosmeticMaterial('aura', '#ffffff', true));
-  plane.rotation.x = -Math.PI / 2;
-  plane.renderOrder = 3;
-  group.add(plane);
-  group.position.set(0, -15.9, 0);
-  return group;
-}
-
-function createCosmetic(id) {
-  const item = COSMETIC_MAP.get(id);
-  if (!item) return null;
-  switch (item.shape) {
-    case 'halo':
-      return createHalo(item);
-    case 'wings':
-      return createWings(item);
-    case 'hat':
-      return createHat(item);
-    case 'aura':
-      return createAura(item);
-    default:
-      return null;
-  }
+function frame(viewer, width, height, wide) {
+  viewer.width = width;
+  viewer.height = height;
+  const half = wide ? 33 : 13;
+  viewer.zoom = Math.min(0.73, 16.5 * width / (half * height));
 }
 
 export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics = [], className = '' }) {
   const canvasRef = useRef(null);
   const holderRef = useRef(null);
   const viewerRef = useRef(null);
-  const cosmeticRootRef = useRef(null);
-  const referenceObjectsRef = useRef([]);
+  const attachments = useRef([]);
+  const wide = useRef(false);
+  const [rotating, setRotating] = useState(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const selection = normalizeCosmetics(cosmetics).join(',');
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [skinError, setSkinError] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -230,7 +140,7 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
         canvas,
         width: Math.max(240, holder.clientWidth || 320),
         height: Math.max(280, holder.clientHeight || 340),
-        background: 0x0b0e14,
+        background: 0x101825,
         enableControls: true,
         animation: new IdleAnimation(),
         fov: 42,
@@ -243,16 +153,20 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     }
     viewerRef.current = viewer;
     if (typeof window !== 'undefined') window.__VSG_SKIN_VIEWER__ = viewer;
-    viewer.autoRotate = true;
+    viewer.autoRotate = rotating;
     viewer.autoRotateSpeed = 0.55;
     viewer.controls.enablePan = false;
+    viewer.controls.addEventListener('start', () => {
+      viewer.autoRotate = false;
+      setRotating(false);
+    });
     viewer.controls.minDistance = 18;
-    viewer.controls.maxDistance = 90;
+    viewer.controls.maxDistance = 185;
     viewer.controls.target.set(0, 0, 0);
     viewer.controls.update();
     viewer.cameraLight.intensity = 0.55;
-    viewer.globalLight.intensity = 2.6;
-    viewer.zoom = 0.85;
+    viewer.globalLight.intensity = 2.75;
+    viewer.camera.position.set(13, 7, 54);
     viewer.renderer.shadowMap.enabled = true;
     viewer.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -306,47 +220,16 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
       }
     });
 
-    if (viewer.animation) {
-      viewer.animation.speed = 0.55;
-      viewer.animation.addAnimation((player, progress) => {
-        const root = cosmeticRootRef.current;
-        if (root) {
-          for (const child of root.children) {
-            switch (child.userData.kind) {
-              case 'halo':
-                child.rotation.y = progress * 0.45;
-                break;
-              case 'wings':
-                child.rotation.z = Math.sin(progress * 1.6) * 0.08;
-                break;
-              case 'aura':
-                child.rotation.y = -progress * 0.3;
-                child.scale.setScalar(1 + Math.sin(progress * 1.8) * 0.025);
-                break;
-              case 'hat':
-                child.rotation.y = Math.PI / 8 + Math.sin(progress * 0.8) * 0.12;
-                break;
-              default:
-                break;
-            }
-          }
-        }
-        for (const item of referenceObjectsRef.current) {
-          if (item.kind === 'wings') item.object.rotation.z = Math.sin(progress * 1.6) * 0.035;
-          if (item.kind === 'hat' || item.kind === 'halo') item.object.rotation.y = Math.sin(progress * 0.8) * 0.06;
-        }
-      });
-    }
-    const root = new THREE.Group();
-    viewer.playerObject.add(root);
-    cosmeticRootRef.current = root;
+    viewer.animation.speed = 0.55;
+    viewer.animation.addAnimation(() => {
+      for (const part of attachments.current) part.animate?.(performance.now() / 1000);
+    });
 
     const resize = () => {
       if (!viewerRef.current || !holderRef.current) return;
       const width = Math.max(240, holderRef.current.clientWidth || 320);
       const height = Math.max(280, holderRef.current.clientHeight || 340);
-      viewerRef.current.width = width;
-      viewerRef.current.height = height;
+      frame(viewer, width, height, wide.current);
     };
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
     observer?.observe(holder);
@@ -355,8 +238,8 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
 
     return () => {
       observer?.disconnect();
-      cosmeticRootRef.current = null;
-      referenceObjectsRef.current = [];
+      for (const part of attachments.current) part.dispose();
+      attachments.current = [];
       viewerRef.current = null;
       if (typeof window !== 'undefined' && window.__VSG_SKIN_VIEWER__ === viewer) delete window.__VSG_SKIN_VIEWER__;
       try {
@@ -373,43 +256,47 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || !ready) return;
+    let active = true;
+    setSkinError(false);
     try {
-      Promise.resolve(viewer.loadSkin(skin || defaultSkin, { model: model === 'slim' ? 'slim' : 'default' })).catch(() => {});
-      Promise.resolve(viewer.loadCape(cape || null)).catch(() => {});
+      Promise.resolve(viewer.loadSkin(skin || defaultSkin, { model: model === 'slim' ? 'slim' : 'default' })).catch(() => { if (active) setSkinError(true); });
+      Promise.resolve(viewer.loadCape(cape || null)).then(() => {
+        if (wide.current) viewer.playerObject.cape.visible = false;
+      }).catch(() => {});
     } catch {
-      // keep the last valid texture
+      setSkinError(true);
     }
+    return () => { active = false; };
   }, [skin, cape, model, ready]);
 
   useEffect(() => {
-    const root = cosmeticRootRef.current;
     const viewer = viewerRef.current;
-    if (!root || !viewer || !ready) return;
-    for (const child of [...root.children]) {
-      root.remove(child);
-      disposeObject(child);
+    const holder = holderRef.current;
+    if (!viewer || !ready || !holder) return;
+    const items = selection ? selection.split(',').map(id => catalog.get(id)) : [];
+    attachments.current = items.map(item => attachItem(viewer.playerObject, item));
+    const wings = items.some(item => item.slot === 'wings');
+    if (wings !== wide.current) {
+      wide.current = wings;
+      frame(viewer, holder.clientWidth, holder.clientHeight, wings);
     }
-    for (const item of referenceObjectsRef.current) {
-      item.object.parent?.remove(item.object);
-      disposeObject(item.object);
-    }
-    referenceObjectsRef.current = [];
-    for (const id of normalizeCosmetics(cosmetics)) {
-      const def = REFERENCE_MODELS[id];
-      if (def) {
-        const built = buildReferenceModel(def);
-        if (built) {
-          const part = built.attach === 'body' ? viewer.playerObject.skin.body : built.attach === 'head' ? viewer.playerObject.skin.head : viewer.playerObject;
-          part.add(built.object);
-          referenceObjectsRef.current.push(built);
-          if (typeof window !== 'undefined') window.__VSG_COSMETIC_REFS__ = referenceObjectsRef.current;
-          continue;
-        }
-      }
-      const object = createCosmetic(id);
-      if (object) root.add(object);
-    }
-  }, [cosmetics, ready]);
+    viewer.playerObject.cape.visible = Boolean(cape) && !wings;
+    return () => {
+      for (const part of attachments.current) part.dispose();
+      attachments.current = [];
+    };
+  }, [selection, ready, cape]);
+
+  function view(angle) {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    viewer.autoRotate = false;
+    viewer.playerWrapper.rotation.y = 0;
+    setRotating(false);
+    const distance = viewer.camera.position.length();
+    viewer.camera.position.set(Math.sin(angle), 0.08, Math.cos(angle)).setLength(distance);
+    viewer.controls.update();
+  }
 
   if (failed) {
     return (
@@ -420,12 +307,19 @@ export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics 
     );
   }
 
-  const activeCosmetics = normalizeCosmetics(cosmetics).join(',');
-
   return (
-    <div ref={holderRef} className={`skin3d-shell ${className}`} data-cosmetics={activeCosmetics}>
+    <div ref={holderRef} className={`skin3d-shell ${className}`} data-cosmetics={selection}>
       <canvas ref={canvasRef} className="skin3d-canvas" />
-      <div className="skin3d-hint">ЛКМ — вращение · колесо — зум · авто-вращение</div>
+      {skinError && <div role="alert" className="absolute top-2 inset-x-2 text-center text-xs text-amber-300">Не удалось загрузить скин. Проверьте размер PNG.</div>}
+      <div className="view-controls">
+        <button type="button" onClick={() => view(0)}>Спереди</button>
+        <button type="button" onClick={() => view(Math.PI / 2)}>Сбоку</button>
+        <button type="button" onClick={() => view(Math.PI)}>Сзади</button>
+        <button type="button" aria-pressed={rotating} onClick={() => {
+          viewerRef.current.autoRotate = !rotating;
+          setRotating(!rotating);
+        }}>360°</button>
+      </div>
     </div>
   );
 }

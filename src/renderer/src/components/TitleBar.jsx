@@ -6,10 +6,8 @@ export default function TitleBar({ appVersion, onMinimize, onMaximize, onClose }
   return (
     <div className="titlebar">
       <div className="flex items-center gap-3 no-drag">
-        <img src="./logo.png" alt="VSG" className="w-6 h-6 rounded-md" draggable={false} />
-        <span className="text-[13px] font-bold tracking-wide text-white">{t('app.name')}</span>
-        <span className="chip !py-0.5 !text-[9px] !text-cyan-200/80">{t('app.tagline')}</span>
-        <span className="chip !py-0.5 !text-[9px]">v{appVersion}</span>
+        <span className="text-xs font-semibold tracking-wide text-cw-muted">{t('app.name')}</span>
+        <span className="text-xs text-cw-muted">v{appVersion}</span>
       </div>
       <div className="flex items-center gap-1 no-drag">
         <button className="win-btn" onClick={onMinimize} title="Свернуть" type="button">

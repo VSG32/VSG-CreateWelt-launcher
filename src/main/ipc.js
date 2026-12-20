@@ -2,7 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { ipcMain, app, dialog, shell, BrowserWindow, clipboard } = require('electron');
 const { paths, ensureAllDirs, totalRamMb } = require('./paths');
-const { getSettings, patchSettings, readRawSettings } = require('./store');
+const { upgradeCosmetics } = require('./cosmeticUpgrade');
+const { getSettings, patchSettings, readRawSettings, writeJsonAtomic } = require('./store');
 const { requiredSecurityValid } = require('./defaults');
 const auth = require('./auth');
 const anticheat = require('./anticheat');
@@ -19,6 +20,7 @@ const shaders = require('./shaders');
 const logger = require('./logger');
 
 let playing = false;
+let installingUpdate = false;
 let mainWindowRef = null;
 let gameRunning = false;
 let quitRequested = false;
@@ -290,7 +292,9 @@ function registerIpc() {
 
   ipcMain.handle('update:check', async (_e, opts = {}) => {
     try {
-      return await updater.checkForUpdates({ force: Boolean(opts?.force) });
+      const result = await updater.checkForUpdates({ force: Boolean(opts?.force) });
+      if (opts.force && !result.error && !result.ignored) send('update:available', result);
+      return result;
     } catch (err) {
       logger.warn('Проверка обновлений не удалась:', err.message);
       return { enabled: true, error: err.message };
@@ -301,11 +305,14 @@ function registerIpc() {
     if (!app.isPackaged) {
       return { ok: false, error: 'DEV', message: 'Обновление доступно только в собранном приложении.' };
     }
-    if (gameRunning) {
+    if (gameRunning || playing) {
       return { ok: false, error: 'GAME_RUNNING', message: 'Закройте игру перед обновлением лаунчера.' };
     }
+    if (installingUpdate) return { ok: false, message: 'Обновление уже выполняется.' };
+    installingUpdate = true;
     try {
       const manifest = await updater.checkForUpdates({ force: true });
+      if (manifest?.error) throw new Error(manifest.message);
       if (manifest?.ignored) {
         return { ok: false, error: 'SIGNATURE', message: manifest.message || 'Подпись обновления недействительна.' };
       }
@@ -325,23 +332,21 @@ function registerIpc() {
         }
       });
       send('update:progress', { phase: 'launch', title: 'Запуск установщика…', percent: 100 });
-      updater.launchUpdater({
-        installerPath: downloaded.path,
-        sha256: downloaded.sha256,
-        target: process.execPath,
-        args: '--updated'
-      });
+      await updater.launchUpdater(downloaded);
       quitRequested = true;
       setTimeout(() => app.quit(), 800);
       return { ok: true, path: downloaded.path, sha256: downloaded.sha256 };
     } catch (err) {
       logger.error('Запуск обновления не удался:', err);
       return { ok: false, error: err.code || 'ERROR', message: err.message };
+    } finally {
+      if (!quitRequested) installingUpdate = false;
     }
   });
 
   ipcMain.handle('play:start', async (_e, opts = {}) => {
-    if (playing) return { ok: false, error: 'ALREADY_RUNNING', message: 'Игра уже запускается.' };
+    if (installingUpdate) return { ok: false, message: 'Дождитесь обновления лаунчера.' };
+    if (playing || gameRunning) return { ok: false, error: 'ALREADY_RUNNING', message: 'Игра уже запускается.' };
     playing = true;
     try {
       const settings = getSettings();
@@ -349,6 +354,13 @@ function registerIpc() {
       if (!account) throw new Error('Сначала войдите в аккаунт.');
       if (!settings.installed) throw new Error('Сначала завершите установку.');
 
+      if (settings.instance === 'CreateWelt') {
+        const dir = modpack.resolveGameDir(settings.instance);
+        if (await upgradeCosmetics(dir, modpack.bundledModpackDir(), modpack.readBundledModlist(), writeJsonAtomic)) {
+          logger.info('VSG-Cosmetics обновлён из комплекта лаунчера');
+        }
+      }
+      await cosmetics.syncModConfig().catch(err => logger.warn('Синхронизация косметики:', err.message));
       if (!opts?.bypassModWarnings) {
         const modScan = modsapi.scanInstalledCompatibility();
         if (!modScan.ok) {
@@ -370,6 +382,7 @@ function registerIpc() {
         logger.warn('Проверка обновлений перед запуском не удалась:', err.message);
         return null;
       });
+      if (updateState?.updateAvailable) send('update:available', updateState);
       if (updateState?.blockPlay) {
         const err = new Error(
           `Требуется обновление лаунчера до ${updateState.latest}. Играть нельзя, пока обновление не установлено.`

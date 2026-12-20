@@ -4,13 +4,12 @@ const { spawn } = require('child_process');
 const { app } = require('electron');
 const { paths, resourcesDir } = require('./paths');
 const { getSettings } = require('./store');
-const { download, getJson } = require('./http');
+const { releaseDownload, releaseJson, manifestUrl } = require('./github');
 const logger = require('./logger');
 const update = require('./update');
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const DEFAULT_LATEST_URL = 'https://github.com/VSG32/VSG-CreateWelt-launcher/releases/latest/download/latest.json';
 
 let cache = { at: 0, url: '', data: null };
 
@@ -30,17 +29,17 @@ function updaterDest() {
 
 async function checkForUpdates({ force = false, url = null, currentVersion = null, attempts = 3, timeoutMs = 15000 } = {}) {
   const settings = getSettings();
-  const target = String(url || settings.update?.url || DEFAULT_LATEST_URL).trim();
+  const target = manifestUrl(settings, url);
   if (!target) return { enabled: false, message: 'Источник обновлений не настроен.' };
 
   const now = Date.now();
-  if (!force && cache.data && cache.url === target && now - cache.at < CACHE_TTL_MS) {
+  if (!force && cache.data && cache.url === target && cache.data.current === (currentVersion || app.getVersion()) && now - cache.at < CACHE_TTL_MS) {
     return cache.data;
   }
 
   let manifest;
   try {
-    manifest = await getJson(target, { timeoutMs, attempts });
+    manifest = await releaseJson(target, { timeoutMs, attempts });
   } catch (err) {
     logger.warn('Проверка обновлений не удалась:', err.message);
     return { enabled: true, error: err.message, message: err.message };
@@ -59,16 +58,9 @@ async function checkForUpdates({ force = false, url = null, currentVersion = nul
   return result;
 }
 
-function pickAsset(manifest) {
-  const assets = manifest?.assets?.windows || {};
-  const runningPortable = path.basename(process.execPath).toLowerCase().includes('portable');
-  return runningPortable
-    ? assets.portable || assets.installer || null
-    : assets.installer || assets.portable || null;
-}
-
 async function downloadUpdate(manifest, { onProgress } = {}) {
-  const asset = pickAsset(manifest);
+  const { kind, target } = update.installation(process.execPath);
+  const asset = manifest?.assets?.windows?.[kind];
   if (!asset || !asset.url) {
     const err = new Error('В манифесте нет файла обновления.');
     err.code = 'NO_ASSET';
@@ -83,7 +75,7 @@ async function downloadUpdate(manifest, { onProgress } = {}) {
   const safeName = path.basename(baseName).replace(/[^\w.\-]/g, '_');
   const dest = path.join(updatesDir(), safeName);
   try {
-    await download(asset.url, dest, {
+    await releaseDownload(asset.url, dest, {
       sha256: asset.sha256,
       size: asset.size,
       force: true,
@@ -96,7 +88,7 @@ async function downloadUpdate(manifest, { onProgress } = {}) {
       err.code = 'HASH_MISMATCH';
       throw err;
     }
-    return { path: dest, sha256: asset.sha256, size: fs.statSync(dest).size };
+    return { kind, target, path: dest, sha256: asset.sha256, size: fs.statSync(dest).size };
   } catch (err) {
     try {
       fs.rmSync(dest, { force: true });
@@ -113,25 +105,16 @@ function ensureUpdater() {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const srcExists = fs.existsSync(src);
   if (!srcExists) {
-    if (fs.existsSync(dest)) return dest;
+
     const err = new Error('updater.exe отсутствует в комплекте лаунчера.');
     err.code = 'UPDATER_MISSING';
     throw err;
   }
-  let needsCopy = !fs.existsSync(dest);
-  if (!needsCopy) {
-    const s = fs.statSync(src);
-    const d = fs.statSync(dest);
-    needsCopy = s.size !== d.size || s.mtimeMs > d.mtimeMs;
-  }
-  if (needsCopy) {
-    fs.copyFileSync(src, dest);
-    logger.info('updater.exe скопирован в', dest);
-  }
+  fs.copyFileSync(src, dest);
   return dest;
 }
 
-function launchUpdater({ installerPath, sha256, target = process.execPath, args = '--updated' }) {
+async function launchUpdater({ path: installerPath, sha256, kind, target }) {
   const updater = ensureUpdater();
   const child = spawn(
     updater,
@@ -144,11 +127,15 @@ function launchUpdater({ installerPath, sha256, target = process.execPath, args 
       target,
       '--sha256',
       sha256,
-      '--args',
-      args
+      '--kind',
+      kind
     ],
     { detached: true, stdio: 'ignore', windowsHide: true, cwd: path.dirname(updater) }
   );
+  await new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('spawn', resolve);
+  });
   child.unref();
   logger.info('Запущен updater.exe:', updater, '→', installerPath);
   return { updater, pid: child.pid };

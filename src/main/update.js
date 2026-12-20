@@ -135,7 +135,7 @@ function evaluateUpdate(manifest, currentVersion, publicKeyB64) {
   const mandatory = Boolean(manifest.mandatory);
   const updateAvailable = compareVersions(latest, current) > 0;
   const belowMinimum = compareVersions(current, minRequired) < 0;
-  const blockPlay = mandatory || belowMinimum;
+  const blockPlay = updateAvailable && (mandatory || belowMinimum);
   return {
     ...base,
     latest,
@@ -152,7 +152,15 @@ function evaluateUpdate(manifest, currentVersion, publicKeyB64) {
   };
 }
 
+function installation(exe, env = process.env) {
+  const portablePath = env.PORTABLE_EXECUTABLE_FILE;
+  return portablePath
+    ? { kind: 'portable', target: portablePath }
+    : { kind: 'installer', target: exe };
+}
+
 module.exports = {
+  installation,
   compareVersions,
   canonicalize,
   manifestSigningBytes,

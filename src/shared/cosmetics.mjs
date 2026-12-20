@@ -1,96 +1,46 @@
+// Stable IDs are persisted in launcher profiles and in the client mod config.
 export const COSMETICS = [
-  {
-    id: 'halo_cyan',
-    name: 'Нимб «Циан»',
-    slot: 'halo',
-    shape: 'halo',
-    description: 'Холодное кольцо над головой.',
-    colors: ['#22d3ee', '#67e8f9']
-  },
-  {
-    id: 'halo_emerald',
-    name: 'Нимб «Изумруд»',
-    slot: 'halo',
-    shape: 'halo',
-    description: 'Спокойное зелёное свечение.',
-    colors: ['#10b981', '#6ee7b7']
-  },
-  {
-    id: 'halo_amber',
-    name: 'Нимб «Янтарь»',
-    slot: 'halo',
-    shape: 'halo',
-    description: 'Тёплый янтарный ободок.',
-    colors: ['#f59e0b', '#fcd34d']
-  },
-  {
-    id: 'wings_cyan',
-    name: 'Крылья «Лазурь»',
-    slot: 'wings',
-    shape: 'wings',
-    description: 'Полупрозрачные крылья за спиной.',
-    colors: ['#38bdf8', '#6366f1']
-  },
-  {
-    id: 'wings_emerald',
-    name: 'Крылья «Малахит»',
-    slot: 'wings',
-    shape: 'wings',
-    description: 'Изумрудные крылья с мягким свечением.',
-    colors: ['#10b981', '#22d3ee']
-  },
-  {
-    id: 'wings_void',
-    name: 'Крылья «Бездна»',
-    slot: 'wings',
-    shape: 'wings',
-    description: 'Тёмные крылья с индиго-кромкой.',
-    colors: ['#334155', '#6366f1']
-  },
-  {
-    id: 'hat_crown',
-    name: 'Корона VSG',
-    slot: 'hat',
-    shape: 'hat',
-    description: 'Мини-корона над головой.',
-    colors: ['#fbbf24', '#f59e0b']
-  },
-  {
-    id: 'aura_cyan',
-    name: 'Аура «Пульс»',
-    slot: 'aura',
-    shape: 'aura',
-    description: 'Пульсирующее кольцо у ног.',
-    colors: ['#22d3ee', '#6366f1']
-  }
+  { id: 'wings_cyan', name: 'Крылья демона', slot: 'wings', model: 'wings_demon',
+    description: 'Алые перепонки и тёмные шипы', colors: ['#ff887d', '#a3324a'] },
+  { id: 'wings_void', name: 'Бездна', slot: 'wings', model: 'wings_violet',
+    description: 'Фиолетовые сегменты', colors: ['#b2a1ff', '#7968cb'] },
+  { id: 'wings_angel', name: 'Ангельские крылья', slot: 'wings', model: 'wings_angel',
+    description: 'Белые перья в движении', colors: ['#fff', '#a8bed8'] },
+  { id: 'wings_neon', name: 'Неон', slot: 'wings', model: 'wings_neon',
+    description: 'Объёмный каркас из 28 деталей', colors: ['#e79bfb', '#51e1ff'] },
+  { id: 'hat_crown', name: 'Золотая корона', slot: 'hat', model: 'crown',
+    description: 'Вращается над головой', colors: ['#ffe889', '#d9993e'] },
+  { id: 'aura_cyan', name: 'Фейерверк', slot: 'aura', model: 'aura',
+    description: 'Рисунок у ног из зимней коллекции', colors: ['#ffe694', '#ff715f'] }
 ];
 
-export const MAX_COSMETICS = 4;
+// 1.5.4 rendered all three halo IDs as the same crown and both wings as demon.
+export const LEGACY_IDS = {
+  halo_cyan: 'hat_crown', halo_emerald: 'hat_crown', halo_amber: 'hat_crown',
+  wings_emerald: 'wings_cyan'
+};
+export const MAX_COSMETICS = new Set(COSMETICS.map(item => item.slot)).size;
 
 export function getCosmetic(id) {
-  return COSMETICS.find((item) => item.id === id) || null;
+  const key = Object.hasOwn(LEGACY_IDS, id) ? LEGACY_IDS[id] : id;
+  return COSMETICS.find(item => item.id === key) || null;
 }
 
 export function normalizeCosmetics(values) {
-  const out = [];
-  const slots = new Set();
-  for (const value of Array.isArray(values) ? values : []) {
-    if (typeof value !== 'string') continue;
-    const cosmetic = getCosmetic(value);
-    if (!cosmetic) continue;
-    if (slots.has(cosmetic.slot)) continue;
-    slots.add(cosmetic.slot);
-    out.push(value);
-    if (out.length >= MAX_COSMETICS) break;
+  const slots = new Map();
+  for (const id of Array.isArray(values) ? values : []) {
+    if (typeof id !== 'string') continue;
+    const item = getCosmetic(id);
+    if (item && !slots.has(item.slot)) slots.set(item.slot, item.id);
   }
-  return out;
+  return [...slots.values()];
 }
 
 export function cosmeticsBySlot(values) {
-  const result = { halo: [], wings: [], hat: [], aura: [] };
-  for (const item of normalizeCosmetics(values)) {
-    const cosmetic = getCosmetic(item);
-    if (cosmetic) result[cosmetic.slot].push(cosmetic);
+  const result = { wings: [], hat: [], aura: [] };
+  for (const id of normalizeCosmetics(values)) {
+    const item = getCosmetic(id);
+    result[item.slot].push(item);
   }
   return result;
 }

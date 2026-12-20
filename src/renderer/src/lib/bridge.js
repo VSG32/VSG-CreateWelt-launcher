@@ -1,3 +1,4 @@
+import { COSMETICS, MAX_COSMETICS } from '@shared/cosmetics.mjs';
 const noop = () => () => {};
 
 function makeStub() {
@@ -23,7 +24,7 @@ function makeStub() {
     getState: async () => ({
       settings,
       accounts: { accounts: [], active: '' },
-      appVersion: '1.5.4',
+      appVersion: '1.5.5',
       dataDir: 'C:/VSG-CreateWelt',
       gameDir: 'C:/VSG-CreateWelt/instances/CreateWelt/game',
       totalRamMb: 16384,
@@ -98,7 +99,7 @@ function makeStub() {
       reapply: async () => ({})
     },
     cosmetics: {
-      state: async () => ({ nick: '', items: [], enabled: true, endpoint: '', catalog: { items: [], max: 3 }, synced: 0 }),
+      state: async () => ({ nick: '', items: [], enabled: true, endpoint: '', catalog: { items: COSMETICS, max: MAX_COSMETICS }, synced: 0 }),
       save: async () => ({}),
       setEnabled: async () => ({}),
       refresh: async () => ({})

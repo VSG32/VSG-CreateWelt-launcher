@@ -15,6 +15,41 @@
             0,
             0
           ],
+          "cubes": []
+        },
+        {
+          "name": "Body",
+          "parent": "root",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "cubes": []
+        },
+        {
+          "name": "wings",
+          "parent": "Body",
+          "pivot": [
+            -2,
+            15,
+            2.005
+          ],
+          "cubes": []
+        },
+        {
+          "name": "wings1",
+          "parent": "wings",
+          "pivot": [
+            -2,
+            15,
+            2.005
+          ],
+          "rotation": [
+            0,
+            35,
+            0
+          ],
           "cubes": [
             {
               "origin": [
@@ -183,7 +218,23 @@
                   ]
                 }
               }
-            },
+            }
+          ]
+        },
+        {
+          "name": "wings2",
+          "parent": "wings",
+          "pivot": [
+            2,
+            15,
+            2.005
+          ],
+          "rotation": [
+            0,
+            -35,
+            0
+          ],
+          "cubes": [
             {
               "origin": [
                 2,
