@@ -28,8 +28,8 @@ async function ping({ force = false } = {}) {
     last = { at: Date.now(), data, key };
     return data;
   } catch (err) {
-    logger.warn(`Сервер ${key} недоступен: ${err.message}`);
-    const data = { online: false, host, port, error: err.message, at: Date.now() };
+    logger.warn(`Сервер ${host} недоступен: ${err.code || 'timeout'}`);
+    const data = { online: false, host, port, error: err.code || 'Соединение с сервером не установлено', at: Date.now() };
     last = { at: Date.now(), data, key };
     return data;
   }

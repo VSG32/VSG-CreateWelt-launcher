@@ -11,7 +11,7 @@ const catalog = new Map(COSMETICS.map(item => [item.id, item]));
 
 function disposeObject(object) {
   object.traverse((child) => {
-    if (child.geometry) child.geometry.dispose();
+    if (child.geometry && !child.isSprite) child.geometry.dispose();
     if (child.material) {
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       for (const material of materials) {
@@ -62,14 +62,30 @@ function attachItem(player, item) {
     map.dispose();
   };
   if (item.slot === 'aura') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20),
-      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -15.9;
-    floor.renderOrder = 3;
-    object.add(floor);
+    // Simulate alternating footsteps on the stand. In game the trail stays in world space.
+    const stars = Array.from({ length: 12 }, () => {
+      const spark = new THREE.Sprite(new THREE.SpriteMaterial({
+        map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      spark.renderOrder = 3;
+      object.add(spark);
+      return spark;
+    });
     player.add(object);
-    return { dispose };
+    return {
+      dispose,
+      animate(seconds) {
+        stars.forEach((star, i) => {
+          const step = Math.floor(i / 3);
+          const phase = (seconds / 1.12 + step / 4) % 1;
+          const side = step % 2 ? 1 : -1;
+          const drift = i % 3;
+          star.position.set(side * (2.6 + drift * 1.6 + phase * 2), -15.4 + phase * (3 + drift * 2), 3 - phase * 10);
+          star.scale.setScalar((drift === 1 ? 3.8 : 2.6) * (1 - 0.6 * phase));
+          star.material.opacity = Math.min(1, phase * 10) * (1 - phase * phase);
+        });
+      }
+    };
   }
 
   const source = models['../assets/cosmetics/' + item.model + '.geo.json'];
@@ -114,8 +130,8 @@ function attachItem(player, item) {
 function frame(viewer, width, height, wide) {
   viewer.width = width;
   viewer.height = height;
-  const half = wide ? 33 : 13;
-  viewer.zoom = Math.min(0.73, 16.5 * width / (half * height));
+  const half = wide ? 36 : 13;
+  viewer.zoom = Math.min(0.71, 16.5 * width / (half * height));
 }
 
 export default function SkinViewer3D({ skin, cape, model = 'classic', cosmetics = [], className = '' }) {

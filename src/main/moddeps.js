@@ -116,7 +116,7 @@ function veilState(installed = []) {
     if (anyToken(text, SABLE_TOKENS)) {
       const sableParts = versionFromItem(item);
       const sableVersion = formatVersion(sableParts);
-      const bundled = SABLE_BUNDLED_VEIL[sableVersion];
+      const bundled = item.sha1 === '2cca411d54be1d9d88458625ad9c617c170bb6c2' ? '4.6.0' : SABLE_BUNDLED_VEIL[sableVersion];
       if (bundled) {
         const parts = parseVersion(bundled);
         candidates.push({

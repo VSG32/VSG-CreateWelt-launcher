@@ -28,9 +28,6 @@ public final class CosmeticsRenderer extends RenderLayer<AbstractClientPlayer, P
                 switch (item.slot()) {
                     case "hat" -> getParentModel().head.translateAndRotate(pose);
                     case "wings" -> getParentModel().body.translateAndRotate(pose);
-                    case "aura" -> {
-                        if (player.isFallFlying() || player.isSwimming() || player.isPassenger()) continue;
-                    }
                     default -> { continue; }
                 }
                 pose.scale(1f / 16, 1f / 16, 1f / 16);

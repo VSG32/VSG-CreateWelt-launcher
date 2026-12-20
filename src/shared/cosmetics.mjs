@@ -9,9 +9,9 @@ export const COSMETICS = [
   { id: 'wings_neon', name: 'Неон', slot: 'wings', model: 'wings_neon',
     description: 'Объёмный каркас из 28 деталей', colors: ['#e79bfb', '#51e1ff'] },
   { id: 'hat_crown', name: 'Золотая корона', slot: 'hat', model: 'crown',
-    description: 'Вращается над головой', colors: ['#ffe889', '#d9993e'] },
-  { id: 'aura_cyan', name: 'Фейерверк', slot: 'aura', model: 'aura',
-    description: 'Рисунок у ног из зимней коллекции', colors: ['#ffe694', '#ff715f'] }
+    description: 'Золото, рубины и бирюза', colors: ['#ffe889', '#d9993e'] },
+  { id: 'aura_cyan', name: 'Звёздный след', slot: 'aura', model: 'aura',
+    description: 'Искры появляются при ходьбе', colors: ['#81faff', '#7264ff'] }
 ];
 
 // 1.5.4 rendered all three halo IDs as the same crown and both wings as demon.

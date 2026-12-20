@@ -81,3 +81,11 @@ test('moddeps: диапазоны версий из Modrinth dependency', () => 
   assert.equal(satisfiesVersion('4.3.2', '4.3.2'), true);
   assert.equal(satisfiesVersion('2.1.0', '^2.0.0'), true);
 });
+
+test('исправленный Sable из pack-v1.1.5 содержит совместимый Veil', () => {
+  const installed = require('../resources/modpack/modlist.json').mods;
+  const sodium = installed.find(m => m.filename.startsWith('sodium-neoforge'));
+  assert.ok(sodium);
+  assert.equal(require('../src/main/moddeps').veilState(installed).version, '4.6.0');
+  assert.deepEqual(detectKnownConflicts(sodium, installed), []);
+});

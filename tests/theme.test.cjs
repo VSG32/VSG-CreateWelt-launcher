@@ -60,7 +60,7 @@ test('v1.5.2: официальный Стив 64×64 вместо процеду
   assert.equal(fs.existsSync(path.join(root, 'scripts', 'make-default-skin.mjs')), false);
   const component = fs.readFileSync(path.join(root, 'src', 'renderer', 'src', 'components', 'SkinViewer3D.jsx'), 'utf8');
   assert.match(component, /from '\.\.\/assets\/default-skin\.png'/);
-  assert.match(component, /PlaneGeometry/);
+  assert.match(component, /THREE\.Sprite/);
   assert.match(component, /PCFSoftShadowMap/);
   assert.match(component, /CylinderGeometry/);
   assert.match(component, /skin3d-shell/);
@@ -93,7 +93,7 @@ test('гардероб и мод используют одинаковую ге�
   assert.deepEqual(items.wings_cyan.rig.bones.at(-1).offset, [-2, 3.5, 2]);
   const crown = items.hat_crown.rig.bones[0];
   assert.deepEqual(crown.offset, [0, -8, 0]);
-  assert.equal(sample(crown.turn, 1, 1), 90);
-  assert.equal(sample(crown.move, 0.5, 1), 0.15);
+  assert.equal(sample(crown.turn, 1, 1), 0);
+  assert.equal(sample(crown.move, 0.5, 1), 0.06);
   assert.equal(items.wings_angel.rig.duration, 2.12);
 });

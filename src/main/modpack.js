@@ -25,7 +25,7 @@ function bundledModpackDir() {
 
 function defaultServerLine() {
   const s = getSettings();
-  return `${s.server.host}:${s.server.port}`;
+  return s.server.host;
 }
 
 function resolveGameDir(instanceName = null) {
@@ -167,6 +167,7 @@ async function ensureModpack(instanceName = 'CreateWelt', { onProgress, force = 
     return { copied: 0, cached: true };
   }
 
+  await require('./cosmeticUpgrade').upgradeCosmetics(gd, bundledModpackDir(), bundled, require('./store').writeJsonAtomic);
   if (onProgress) onProgress({ phase: 'modpack', percent: 0, files: bundled.mods.length });
   let done = 0;
   for (const mod of bundled.mods) {
@@ -200,6 +201,10 @@ async function ensureModpackFromRemote(instanceName = 'CreateWelt', { onProgress
     throw new Error('modpack.json с GitHub не содержит списка файлов.');
   }
   const version = manifest.pack_version;
+  const bundled = readBundledModlist();
+  if (repo === 'VSG32/VSG-CreateWelt-modpack' && require('./update').compareVersions(version, bundled.pack_version || bundled.version) < 0) {
+    throw new Error('В кеше GitHub старая версия сборки. Используем комплект.');
+  }
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Некорректная версия модпака.');
   const gd = resolveGameDir(instanceName);
   ensureBaseFiles(instanceName);

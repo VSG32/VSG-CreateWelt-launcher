@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="vsgmenu"
-version="1.0.0"
+version="1.0.2"
 displayName="VSG CreateWelt Menu"
 authors="VSG"
 description="Animated custom main menu for VSG-CreateWelt (Minecraft 1.21.1 / NeoForge)."

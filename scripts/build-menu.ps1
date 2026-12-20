@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $modDir = Join-Path $root "mods-src\vsg-menu"
-$jar = Join-Path $modDir "build\libs\vsg-menu-1.0.0.jar"
+$jar = Join-Path $modDir "build\libs\vsg-menu-1.0.2.jar"
 
 $bundledJre = Join-Path $env:APPDATA "VSG-CreateWelt\runtime\jre21"
 if (Test-Path (Join-Path $bundledJre "bin\java.exe")) {
@@ -24,16 +24,10 @@ try {
 
 if (-not (Test-Path $jar)) { throw "mod jar not found: $jar" }
 
-$targets = @(
-    (Join-Path $root "resources\modpack\mods"),
-    (Join-Path $env:APPDATA "VSG-CreateWelt\instances\CreateWelt\game\mods")
-)
-foreach ($target in $targets) {
-    if (Test-Path $target) {
-        Copy-Item -LiteralPath $jar -Destination $target -Force
-        Write-Host "[menu] Copied to $target"
-    }
-}
+$target = Join-Path $root "resources\modpack\mods"
+$older = Get-ChildItem -LiteralPath $target -Filter 'vsg-menu-*.jar' | Where-Object { $_.Name -ne 'vsg-menu-1.0.2.jar' }
+if ($older) { throw 'Remove older VSG Menu from the build bundle before packaging.' }
+Copy-Item -LiteralPath $jar -Destination $target -Force
 
 Push-Location $root
 try {

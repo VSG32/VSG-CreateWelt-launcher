@@ -40,8 +40,6 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   const s = state.settings;
   const effectiveRam = effectiveRamMb(s.memory, state.totalRamMb);
   const [jvm, setJvm] = useState(s.java.jvmArgs || '');
-  const [host, setHost] = useState(s.server.host);
-  const [port, setPort] = useState(s.server.port);
   const [cfKey, setCfKey] = useState(s.mods.curseforgeApiKey || '');
   const [cfVisible, setCfVisible] = useState(false);
   const [cfStatus, setCfStatus] = useState(null);
@@ -51,6 +49,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
   const [blocklistUrl, setBlocklistUrl] = useState(s.anticheat?.blocklistUrl || '');
   const [acUpdateUrl, setAcUpdateUrl] = useState(s.anticheat?.updateUrl || '');
   const [skinEndpoint, setSkinEndpoint] = useState(s.skins?.endpoint || '');
+  const [publishCode, setPublishCode] = useState('');
   const [cosmeticsEndpoint, setCosmeticsEndpoint] = useState(s.cosmetics?.endpoint || '');
   const [blocklistBusy, setBlocklistBusy] = useState(false);
   const [verifyResult, setVerifyResult] = useState(null);
@@ -63,20 +62,29 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
 
   useEffect(() => {
     setJvm(s.java.jvmArgs || '');
-    setHost(s.server.host);
-    setPort(s.server.port);
     setCfKey(s.mods.curseforgeApiKey || '');
     setUpdateUrl(s.update.url || '');
     setBlocklistUrl(s.anticheat?.blocklistUrl || '');
     setAcUpdateUrl(s.anticheat?.updateUrl || '');
     setSkinEndpoint(s.skins?.endpoint || '');
     setCosmeticsEndpoint(s.cosmetics?.endpoint || '');
-  }, [s.java.jvmArgs, s.server.host, s.server.port, s.mods.curseforgeApiKey, s.update.url, s.anticheat?.blocklistUrl, s.anticheat?.updateUrl, s.skins?.endpoint, s.cosmetics?.endpoint]);
+  }, [s.java.jvmArgs, s.mods.curseforgeApiKey, s.update.url, s.anticheat?.blocklistUrl, s.anticheat?.updateUrl, s.skins?.endpoint, s.cosmetics?.endpoint]);
 
   async function save(patch, message = t('settings.saved')) {
     await vsg.saveSettings(patch);
     onRefresh?.();
     if (message) pushToast?.(message, 'success');
+  }
+
+  async function connectCosmetics(code) {
+    try {
+      await vsg.cosmetics.code({ endpoint: cosmeticsEndpoint.trim(), code });
+      setPublishCode('');
+      pushToast(code ? 'Код сохранён. Для публикации сохраните образ в гардеробе.' : 'Код удалён с этого устройства.', 'success');
+      onRefresh?.();
+    } catch (error) {
+      pushToast(error.message, 'error');
+    }
   }
 
   async function pickJava() {
@@ -336,21 +344,9 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => vsg.shell.open('game')}><FolderOpen size={13} /></button>
               </div>
             </div>
-            <div className="grid grid-cols-[1fr_120px] gap-2 pt-3">
-              <div>
-                <label className="label">{t('settings.serverHost')}</label>
-                <input className="input font-mono !text-[12px]" value={host} onChange={(e) => setHost(e.target.value)} onBlur={() => save({ server: { host: host.trim() } })} />
-              </div>
-              <div>
-                <label className="label">{t('settings.serverPort')}</label>
-                <input
-                  className="input font-mono !text-[12px]"
-                  type="number"
-                  value={port}
-                  onChange={(e) => setPort(e.target.value)}
-                  onBlur={() => save({ server: { port: Math.max(1, Math.min(65535, Number(port) || 25565)) } })}
-                />
-              </div>
+            <div className="pt-3">
+              <label className="label">Сервер CreateWelt</label>
+              <input className="input font-mono !text-[12px]" value={s.server.host} readOnly />
             </div>
             <div className="grid grid-cols-2 gap-2 pt-3">
               <div>
@@ -368,7 +364,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
             <Row label={t('settings.reopenAfterExit')}>
               <button type="button" className={`toggle ${s.game.reopenAfterExit ? 'on' : ''}`} onClick={() => save({ game: { reopenAfterExit: !s.game.reopenAfterExit } }, null)} />
             </Row>
-            <Row label="Автоподключение к серверу" hint="quickPlayMultiplayer и lastServer">
+            <Row label="Автоподключение к серверу" hint="Через 5 секунд после загрузки ресурсов. Esc отменяет вход.">
               <button type="button" className={`toggle ${s.game.autoConnect ? 'on' : ''}`} onClick={() => save({ game: { autoConnect: !s.game.autoConnect } }, null)} />
             </Row>
           </Section>
@@ -493,7 +489,7 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
               Нужен, чтобы скин по нику видели игроки без лаунчера. Если endpoint недоступен, скин применяется локально.
             </div>
             <div className="pt-3">
-              <label className="label">Cosmetics-endpoint (JSON)</label>
+              <label className="label">Сервис косметики</label>
               <textarea
                 className="input font-mono !text-[10px] url-input"
                 rows={2}
@@ -504,8 +500,18 @@ export default function Settings({ state, anticheat, onRefresh, onAccount, onRes
                 spellCheck={false}
               />
               <div className="mt-1 text-[9px] text-cw-muted">
-                Необязательно. Формат: <span className="font-mono">{'{"players":{"Nick":["halo_cyan"]}}'}</span>.
+                Укажите общий адрес для просмотра образов других игроков с VSG-Cosmetics.
               </div>
+              <label className="label mt-3">Код публикации для {state.accounts.active || 'игрока'}</label>
+              <input className="input" type="password" autoComplete="off" value={publishCode}
+                placeholder="Выдаёт администратор сервиса" onChange={e => setPublishCode(e.target.value.trim())} />
+              <div className="mt-2 flex gap-2">
+                <button className="btn btn-primary btn-sm" disabled={!publishCode || !cosmeticsEndpoint}
+                  onClick={() => connectCosmetics(publishCode)}>Подключить</button>
+                <button className="btn btn-ghost btn-sm" disabled={!cosmeticsEndpoint}
+                  onClick={() => connectCosmetics('')}>Забыть код</button>
+              </div>
+              <p className="mt-2 text-[11px] text-cw-muted">После подключения при сохранении на сервис отправляются ник и выбранные предметы. Чтобы убрать образ, снимите все предметы и сохраните.</p>
             </div>
           </Section>
 

@@ -25,15 +25,20 @@ function writeJsonAtomic(file, data) {
   fs.renameSync(tmp, file);
 }
 
+function launcherSettings(raw) {
+  // Always use the public Minecraft hostname, including after importing older settings.
+  return { ...deepMerge(DEFAULT_SETTINGS, raw), server: { ...DEFAULT_SETTINGS.server } };
+}
+
 function getSettings() {
   if (cached) return cached;
   const raw = readJson(paths.launcherJson, {});
-  cached = deepMerge(DEFAULT_SETTINGS, raw);
+  cached = launcherSettings(raw);
   return cached;
 }
 
 function saveSettings(settings) {
-  cached = deepMerge(DEFAULT_SETTINGS, settings);
+  cached = launcherSettings(settings);
   writeJsonAtomic(paths.launcherJson, cached);
   return cached;
 }
@@ -45,7 +50,7 @@ function patchSettings(patch) {
 }
 
 function replaceSettings(settings) {
-  cached = settings;
+  cached = launcherSettings(settings);
   writeJsonAtomic(paths.launcherJson, cached);
   return cached;
 }

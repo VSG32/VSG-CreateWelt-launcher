@@ -1,0 +1,2 @@
+# Keep early registration ordered for Create and its add-ons.
+maxThreads = 1

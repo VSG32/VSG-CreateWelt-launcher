@@ -1,6 +1,8 @@
 package ru.vsg.cosmetics;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,6 +16,12 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         CosmeticConfig.tick();
+        StepTrail.tick(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        StepTrail.render(event);
     }
 
     @EventBusSubscriber(modid = VsgCosmeticsMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)

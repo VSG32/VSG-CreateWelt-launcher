@@ -988,16 +988,12 @@ async function validateCurseforgeKey(key) {
 
 const BOOST_PACK = [
   { id: 'entityculling', title: 'EntityCulling', note: 'Отсечение невидимых сущностей (крупный прирост FPS)' },
-  { id: 'modernfix', title: 'ModernFix', note: 'Быстрый запуск и меньше потребление памяти' },
   { id: 'immediatelyfast', title: 'ImmediatelyFast', note: 'Ускорение UI и рендера сущностей' },
   { id: 'badoptimizations', title: 'BadOptimizations', note: 'Микрооптимизации клиента' },
-  { id: 'clumps', title: 'Clumps', note: 'Объединение сфер опыта (меньше лагов)' },
-  { id: 'saturn', title: 'Saturn', note: 'Снижение потребления памяти' },
-  { id: 'uXXizFIs', title: 'FerriteCore', note: 'Снижение потребления памяти' }
 ];
 
 const BOOST_BLOCKED_NOTE =
-  'Sodium/Embeddium временно несовместимы: Sable 2.0.6 содержит Veil 4.3.2, а Sodium требует Veil 4.5.3.';
+  'В комплект уже входят Sodium, Iris и совместимый Veil. Не устанавливайте второй рендерер.';
 
 async function installBoostPack({ onProgress } = {}) {
   const installed = [];

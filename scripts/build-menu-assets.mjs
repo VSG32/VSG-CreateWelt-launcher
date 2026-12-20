@@ -34,3 +34,5 @@ if (fs.existsSync(icon)) {
   fs.writeFileSync(path.join(texDir, 'logo.png'), logoBuf);
   console.log('logo.png written (root + textures/gui)');
 }
+
+await import('./menu-art.mjs');

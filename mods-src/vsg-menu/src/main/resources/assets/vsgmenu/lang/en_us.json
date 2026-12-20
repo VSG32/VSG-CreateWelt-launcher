@@ -6,5 +6,8 @@
   "vsgmenu.mods": "Mods",
   "vsgmenu.exit": "Quit Game",
   "vsgmenu.exit.title": "Quit Minecraft?",
-  "vsgmenu.exit.message": "Are you sure you want to close the game?"
+  "vsgmenu.exit.message": "Are you sure you want to close the game?",
+  "vsgmenu.join": "Join CreateWelt",
+  "vsgmenu.countdown": "Joining in %s s",
+  "vsgmenu.cancel": "Esc — cancel join"
 }

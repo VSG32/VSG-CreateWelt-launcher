@@ -23,6 +23,7 @@ let playing = false;
 let installingUpdate = false;
 let mainWindowRef = null;
 let gameRunning = false;
+let looksTimer;
 let quitRequested = false;
 
 function send(channel, payload) {
@@ -235,6 +236,7 @@ function registerIpc() {
   ipcMain.handle('skins:upload', () => skins.upload(auth.getActiveAccount()?.nick || ''));
   ipcMain.handle('skins:reapply', () => skins.reapply());
 
+  ipcMain.handle('cosmetics:code', (_e, payload) => cosmetics.setPublishCode(payload));
   ipcMain.handle('cosmetics:state', () => cosmetics.state());
   ipcMain.handle('cosmetics:save', (_e, payload) => cosmetics.save(payload || {}));
   ipcMain.handle('cosmetics:setEnabled', (_e, enabled) => cosmetics.setEnabled(enabled));
@@ -357,7 +359,7 @@ function registerIpc() {
       if (settings.instance === 'CreateWelt') {
         const dir = modpack.resolveGameDir(settings.instance);
         if (await upgradeCosmetics(dir, modpack.bundledModpackDir(), modpack.readBundledModlist(), writeJsonAtomic)) {
-          logger.info('VSG-Cosmetics обновлён из комплекта лаунчера');
+          logger.info('Моды CreateWelt обновлены из комплекта лаунчера');
         }
       }
       await cosmetics.syncModConfig().catch(err => logger.warn('Синхронизация косметики:', err.message));
@@ -421,6 +423,7 @@ function registerIpc() {
         onEvent: (channel, payload) => {
           send(channel, payload);
           if (channel === 'game-exit') {
+            clearInterval(looksTimer);
             gameRunning = false;
             playing = false;
             send('play:state', { running: false, code: payload.code });
@@ -436,6 +439,13 @@ function registerIpc() {
         }
       });
       gameRunning = true;
+      clearInterval(looksTimer);
+      looksTimer = setInterval(() => {
+        if (gameRunning && getSettings().cosmetics?.endpoint) {
+          cosmetics.syncModConfig().catch(err => logger.warn('Синхронизация образов:', err.message));
+        }
+      }, 45000);
+      looksTimer.unref();
       playing = false;
       send('play:state', { running: true, pid: started.pid });
       const s = getSettings();

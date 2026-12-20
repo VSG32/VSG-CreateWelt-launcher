@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { paths } = require('./paths');
 const { getSettings, patchSettings } = require('./store');
-const { getActiveAccount, listAccounts } = require('./auth');
+const { getActiveAccount } = require('./auth');
 const { resolveGameDir } = require('./modpack');
 const logger = require('./logger');
 
@@ -36,47 +36,103 @@ async function normalize(items) {
   return module.normalizeCosmetics(items);
 }
 
-async function syncModConfig(extraPlayers = null) {
+function remoteKeyPath(endpoint, nick) {
+  const name = require('node:crypto').createHash('sha256').update(endpoint + '\n' + nick.toLowerCase()).digest('hex');
+  return path.join(paths.cosmetics, 'publish-' + name + '.bin');
+}
+
+function publicationURL(endpoint) {
+  const url = new URL(endpoint);
+  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
+       || url.username || url.password || url.search || url.hash) {
+    throw new Error('Для публикации нужен HTTPS-адрес сервиса без параметров.');
+  }
+  return url.href;
+}
+
+function setPublishCode({ endpoint, code }) {
+  const account = getActiveAccount();
+  if (!account) throw new Error('Сначала войдите в аккаунт.');
+  const url = publicationURL(endpoint);
+  const file = remoteKeyPath(url, account.nick);
+  const { safeStorage } = require('electron');
+  if (code === '') {
+    fs.rmSync(file, { force: true });
+    return;
+  }
+  if (typeof code !== 'string' || !/^[\w-]{43}$/.test(code)) throw new Error('Проверьте код публикации.');
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Хранилище Windows недоступно.');
+  fs.mkdirSync(paths.cosmetics, {recursive:true});
+  fs.writeFileSync(file, safeStorage.encryptString(code), {mode:0o600});
+  patchSettings({ cosmetics: { endpoint: url } });
+}
+
+async function publish(nick, items) {
+  const endpoint = getSettings().cosmetics?.endpoint?.trim();
+  if (!endpoint) return null;
+  let url;
+  try { url = publicationURL(endpoint); } catch { return null; }
+  const file = remoteKeyPath(url, nick);
+  if (!fs.existsSync(file)) return null;
+  try {
+    const code = require('electron').safeStorage.decryptString(fs.readFileSync(file));
+    const reply = await fetch(url, {
+      method: 'PUT',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + code },
+      body: JSON.stringify({ nick, items }),
+      signal: AbortSignal.timeout(6000)
+    });
+    if (reply.ok && (await reply.json()).ok) return { ok: true, message: 'Образ опубликован.' };
+    return { ok: false, message: 'Сохранено локально. Сервис отклонил публикацию (HTTP ' + reply.status + ').' };
+  } catch {
+    return { ok: false, message: 'Сохранено локально. Не удалось опубликовать образ.' };
+  }
+}
+
+let revision = 0;
+const cachedLooks = new Map();
+
+async function syncModConfig() {
+  const serial = ++revision;
   const settings = getSettings();
   const endpoint = String(settings.cosmetics?.endpoint || '').trim();
-  const store = readStore();
-  const players = { ...(store.players || {}) };
-  if (extraPlayers && typeof extraPlayers === 'object') {
-    for (const [key, value] of Object.entries(extraPlayers)) {
-      if (Array.isArray(value)) players[key] = value;
-    }
-  }
+  const gameDir = resolveGameDir();
   let remote = null;
   if (endpoint) {
     try {
-      const response = await fetch(endpoint, {
-        headers: { 'User-Agent': 'VSG-CreateWelt/1.5.0' },
-        signal: AbortSignal.timeout(10000)
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data && typeof data.players === 'object') {
-          for (const [key, value] of Object.entries(data.players)) {
-            if (Array.isArray(value) && !players[key]) players[key] = value;
-          }
-          remote = { ok: true, message: 'Список косметики синхронизирован.' };
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(6000), redirect: 'error' });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const data = await response.json();
+      if (!data?.players || typeof data.players !== 'object' || Array.isArray(data.players)) throw Error('Формат списка');
+      const looks = Object.create(null);
+      const { normalizeCosmetics } = await import('../shared/cosmetics.mjs');
+      for (const [name, ids] of Object.entries(data.players)) {
+        if (/^(?:\w{3,16}|[a-f0-9-]{32,36})$/i.test(name) && Array.isArray(ids)) {
+          looks[name.toLowerCase()] = normalizeCosmetics(ids);
         }
-      } else {
-        remote = { ok: false, message: `Endpoint ответил HTTP ${response.status}.` };
       }
+      if (serial === revision) cachedLooks.set(endpoint, looks);
+      remote = { ok: true, message: 'Список образов обновлён.' };
     } catch (err) {
-      remote = { ok: false, message: `Endpoint недоступен: ${err.message}.` };
+      remote = { ok: false, message: 'Список образов недоступен. Используется сохранённая копия.' };
       logger.warn('Cosmetics sync failed:', err.message);
     }
   }
-
-  for (const [name, ids] of Object.entries(players)) players[name] = await normalize(ids);
-  const config = {
-    enabled: settings.cosmetics?.enabled !== false,
-    updatedAt: new Date().toISOString(),
-    players
-  };
-  writeJsonAtomic(path.join(resolveGameDir(), 'config', 'vsg-cosmetics.json'), config);
+  const players = Object.assign(Object.create(null), cachedLooks.get(endpoint) || {});
+  const local = readStore().players;
+  const active = getActiveAccount();
+  for (const [nick, ids] of Object.entries(local)) {
+    const lower = nick.toLowerCase();
+    if (nick === active?.nick || !Object.hasOwn(players, lower)) {
+      players[lower] = await normalize(ids);
+      if (nick === active?.nick && active.uuid) delete players[active.uuid.toLowerCase()];
+    }
+  }
+  const config = { enabled: settings.cosmetics?.enabled !== false, players };
+  if (serial === revision && gameDir === resolveGameDir() && endpoint === (getSettings().cosmetics?.endpoint || '').trim()) {
+    writeJsonAtomic(path.join(gameDir, 'config', 'vsg-cosmetics.json'), config);
+  }
   return { endpoint: Boolean(endpoint), remote, players: Object.keys(players).length };
 }
 
@@ -90,7 +146,7 @@ async function state() {
     enabled: getSettings().cosmetics?.enabled !== false,
     endpoint: getSettings().cosmetics?.endpoint || '',
     catalog: await catalog(),
-    synced: Object.keys(store.players || {}).length
+    synced: Object.keys(cachedLooks.get(getSettings().cosmetics?.endpoint) || {}).length
   };
 }
 
@@ -102,7 +158,10 @@ async function save({ items, enabled } = {}) {
   store.players[account.nick] = normalized;
   writeJsonAtomic(storePath(), store);
   if (typeof enabled === 'boolean') patchSettings({ cosmetics: { enabled } });
+  const publication = await publish(account.nick, normalized);
   const sync = await syncModConfig();
+  if (publication) sync.remote = publication;
+  else if (sync.remote?.ok) sync.remote.message = 'Сохранено на этом устройстве. Для публикации подключите код в настройках.';
   return { ...(await state()), sync };
 }
 
@@ -115,4 +174,4 @@ async function refresh() {
   return { ...(await state()), sync: await syncModConfig() };
 }
 
-module.exports = { state, save, setEnabled, refresh, syncModConfig, normalize, catalog };
+module.exports = { setPublishCode, state, save, setEnabled, refresh, syncModConfig, normalize, catalog };

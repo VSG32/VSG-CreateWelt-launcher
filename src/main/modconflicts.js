@@ -1,6 +1,6 @@
 'use strict';
 
-const { detectKnownConflicts } = require('./moddeps');
+const { detectKnownConflicts, veilState, compareVersions, VEIL_MIN_VERSION } = require('./moddeps');
 
 const CONFLICT_RULES = [
   {
@@ -53,7 +53,8 @@ function detectConflicts(target, installed = []) {
     seen.add(key);
     out.push(conflict);
   }
-  const hasSpecificVeil = out.some((c) => c.specific);
+  const veil = veilState([target, ...installed]);
+  const hasSpecificVeil = out.some((c) => c.specific) || (veil && compareVersions(veil.parts, VEIL_MIN_VERSION) >= 0);
 
   for (const rule of CONFLICT_RULES) {
     if (rule.id === 'sodium-veil' && hasSpecificVeil) continue;

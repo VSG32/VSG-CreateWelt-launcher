@@ -25,10 +25,6 @@ final class ReferenceCosmetics {
 
     private static final Wardrobe DATA = load();
     private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
-    private static final Quad FLOOR = new Quad(new float[] {
-        -10,23.9f,-10, 10,23.9f,-10, 10,23.9f,10, -10,23.9f,10
-    }, new float[] {0,1, 1,1, 1,0, 0,0});
-
     private static Wardrobe load() {
         try (var stream = ReferenceCosmetics.class.getResourceAsStream("/assets/vsgcosmetics/wardrobe.json");
              var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
@@ -46,10 +42,6 @@ final class ReferenceCosmetics {
     static void render(Item item, PoseStack stack, MultiBufferSource buffers, int light, float seconds) {
         var texture = TEXTURES.computeIfAbsent(item.model, name ->
             ResourceLocation.fromNamespaceAndPath(VsgCosmeticsMod.MOD_ID, "textures/cosmetic/" + name + ".png"));
-        if (item.slot.equals("aura")) {
-            draw(FLOOR, stack.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(texture)), light);
-            return;
-        }
         var vertices = buffers.getBuffer(RenderType.entityTranslucent(texture));
         var rig = item.rig;
         float time = rig.duration > 0 ? seconds % rig.duration : 0;

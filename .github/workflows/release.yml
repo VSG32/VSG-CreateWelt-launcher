@@ -44,10 +44,19 @@ jobs:
       - name: Fetch modpack bundle
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri 'https://github.com/VSG32/VSG-CreateWelt-modpack/releases/latest/download/modpack.zip' -OutFile modpack.zip -UseBasicParsing
+          $version = (Get-Content resources/modpack/modlist.json -Raw | ConvertFrom-Json).pack_version
+          $base = "https://github.com/VSG32/VSG-CreateWelt-modpack/releases/download/pack-v$version"
+          Invoke-WebRequest -Uri "$base/modpack.zip" -OutFile modpack.zip -UseBasicParsing
           New-Item -ItemType Directory -Force resources/modpack | Out-Null
           Expand-Archive -LiteralPath modpack.zip -DestinationPath resources/modpack -Force
           Remove-Item modpack.zip -Force
+
+      - name: Verify modpack and package standalone service
+        shell: pwsh
+        run: |
+          node scripts/verify-pack.mjs
+          if ($LASTEXITCODE) { throw 'Incorrect modpack' }
+          Compress-Archive -Path services/cosmetics -DestinationPath VSG-Cosmetics-service.zip -Force
 
       - name: Prepare resources
         run: npm run prepare:resources
@@ -112,6 +121,7 @@ jobs:
           make_latest: true
           files: |
             dist/*.exe
+            VSG-Cosmetics-service.zip
             latest.json
             changelog.json
 

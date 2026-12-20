@@ -98,6 +98,7 @@ contextBridge.exposeInMainWorld('vsg', {
   },
 
   cosmetics: {
+    code: payload => ipcRenderer.invoke('cosmetics:code', payload),
     state: () => ipcRenderer.invoke('cosmetics:state'),
     save: (payload) => ipcRenderer.invoke('cosmetics:save', payload),
     setEnabled: (enabled) => ipcRenderer.invoke('cosmetics:setEnabled', enabled),

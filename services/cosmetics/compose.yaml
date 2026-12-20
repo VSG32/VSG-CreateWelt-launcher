@@ -1,0 +1,13 @@
+services:
+  cosmetics:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - profiles:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  profiles:

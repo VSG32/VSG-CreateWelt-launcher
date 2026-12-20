@@ -3,6 +3,7 @@ const path = require('path');
 const { spawn, execFile } = require('child_process');
 const { paths } = require('./paths');
 const { getSettings } = require('./store');
+const { DEFAULT_SETTINGS } = require('./defaults');
 const { getActiveAccount } = require('./auth');
 const logger = require('./logger');
 const { resolveJava } = require('./java');
@@ -124,15 +125,15 @@ function computeLaunchPlan({ settings, account, versionId, javaExe, dirs }) {
   jvm.push('-Dfile.encoding=UTF-8');
   jvm.push('-Djava.library.path=' + nativesDir);
   jvm.push(`-Dvsg.username=${account.nick}`);
-  jvm.push(`-Dvsg.server=${settings.server.host}:${settings.server.port}`);
   jvm.push(`-Dvsg.launcher=${require('../../package.json').version}`);
   jvm.push(`-Dvsg.boost=${(settings.boost && settings.boost.preset) || 'off'}`);
   if (boost.fpsJvm) jvm.push(...BOOST_JVM_FLAGS);
-  const userJvm = tokenizeArgs(settings.java.jvmArgs || '');
+  const userJvm = tokenizeArgs(settings.java.jvmArgs || '').filter(arg => !/^-Dvsg\.(server|autoConnect)(=|$)/i.test(arg));
   const jvmPlaceholders = { ...placeholders, version_name: parentId };
   const argsFromVersion = collectArguments(merged, 'jvm', jvmPlaceholders);
   const jvmArgs = [...jvm, ...argsFromVersion, ...userJvm];
 
+  jvmArgs.push('-Dvsg.server=' + DEFAULT_SETTINGS.server.host);
   const gameArgs = collectArguments(merged, 'game', placeholders);
   if (!gameArgs.includes('--width')) {
     gameArgs.push('--width', String(settings.game.windowWidth || 1280));
@@ -141,9 +142,11 @@ function computeLaunchPlan({ settings, account, versionId, javaExe, dirs }) {
     gameArgs.push('--height', String(settings.game.windowHeight || 800));
   }
   if (settings.game.autoConnect) {
-    const host = settings.server.host;
-    const port = settings.server.port;
-    gameArgs.push('--quickPlayMultiplayer', `${host}:${port}`);
+    const mods = path.join(instDir, 'mods');
+    const hasMenu = fs.existsSync(mods) && fs.readdirSync(mods).some(f =>
+      /^vsg-menu-\d+\.\d+\.\d+\.jar$/i.test(f) && f !== 'vsg-menu-1.0.0.jar');
+    if (hasMenu) jvmArgs.push('-Dvsg.autoConnect=true');
+    else gameArgs.push('--quickPlayMultiplayer', DEFAULT_SETTINGS.server.host);
   }
 
   return {

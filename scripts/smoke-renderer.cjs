@@ -75,11 +75,20 @@ app.whenReady().then(async () => {
   for (const [i, name] of ['violet', 'angel','neon'].entries()) {
     await item(i+2);
     await shot(name);
+    if (i < 2) {
+      await click('.view-controls button:nth-child(1)');
+      await shot(name + '-front');
+      await click('.view-controls button:nth-child(3)');
+    }
   }
+  await item(4);
+  await click('.view-controls button:nth-child(1)');
+  await shot('crown');
+  await item(4);
   await click('.style-workbench .btn-primary');
   await wait(400);
   const config = JSON.parse(fs.readFileSync(path.join(paths.instance, 'game/config/vsg-cosmetics.json')));
-  assert.deepEqual(config.players.Builder, ['hat_crown','aura_cyan','wings_neon']);
+  assert.deepEqual(config.players.builder, ['hat_crown','aura_cyan','wings_neon']);
   console.log('OK: renderer, skin, rotation, four wing rigs, crown, aura and saved profile');
   app.exit(0);
 }).catch(error => { console.error(error); app.exit(1); });

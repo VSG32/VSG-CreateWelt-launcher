@@ -11,290 +11,146 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.neoforged.neoforge.client.gui.ModListScreen;
 
-public class VsgTitleScreen extends Screen {
-    private static final ResourceLocation LOGO =
-            ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/logo.png");
-    private static final ResourceLocation[] BACKGROUNDS = {
-            ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/backgrounds/bg1.png"),
-            ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/backgrounds/bg2.png"),
-            ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/backgrounds/bg3.png"),
-            ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/backgrounds/bg4.png")
+import static ru.vsg.menu.VsgMenuButton.Action.*;
+
+public final class VsgTitleScreen extends Screen {
+    private static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath(VsgMenuMod.MOD_ID, "textures/gui/" + name + ".png");
+    }
+
+    private static final ResourceLocation WORDMARK = texture("wordmark");
+    private static final ResourceLocation SHADE = texture("shade");
+    private static final ResourceLocation[] SCENES = {
+        texture("backgrounds/bg4"), texture("backgrounds/bg2"),
+        texture("backgrounds/bg1"), texture("backgrounds/bg3")
     };
-    private static final int TEX_W = 1920;
-    private static final int TEX_H = 1080;
-    private static final long SWAP_MS = 15000L;
-    private static final long FADE_MS = 1900L;
-
-    private final String username = System.getProperty("vsg.username", "Игрок");
-    private final String server = System.getProperty("vsg.server", "createwelt.play.ski:25565");
-    private final String launcherVersion = System.getProperty("vsg.launcher", "1.0.0");
-    private final String boostPreset = System.getProperty("vsg.boost", "off");
-    private final long openedAt = Util.getMillis();
-
-    private int index;
-    private int nextIndex = -1;
-    private long switchStart;
-    private long lastSwap;
-    private boolean initialised;
+    private static final int CYCLE = 22000;
+    private static final int FADE = 1600;
+    private final String username = System.getProperty("vsg.username", "Player");
+    private final String version = System.getProperty("vsg.launcher", "");
+    private final long opened = Util.getMillis();
+    private int left, column, logoY, logoHeight, firstButton, buttonHeight, gap;
 
     public VsgTitleScreen() {
         super(Component.translatable("vsgmenu.title"));
     }
 
-    private boolean compact() {
-        return this.height < 340 || this.width < 620;
-    }
-
-    private int panelWidth() {
-        if (compact()) {
-            return Math.max(170, Math.min(260, this.width - 120));
-        }
-        return Math.max(290, Math.min(380, this.width / 3));
-    }
-
-    private int buttonHeight() {
-        return compact() ? 28 : 40;
-    }
-
-    private int buttonGap() {
-        return compact() ? 5 : 10;
-    }
-
-    private int buttonsStartY() {
-        int total = buttonHeight() * 5 + buttonGap() * 4;
-        return Math.max(compact() ? 8 : 58, (this.height - total) / 2);
-    }
-
     @Override
     protected void init() {
-        this.clearWidgets();
-        long now = Util.getMillis();
-        if (!this.initialised) {
-            this.initialised = true;
-            this.lastSwap = now;
-            this.index = (int) (now / SWAP_MS) % BACKGROUNDS.length;
-        }
+        clearWidgets();
+        left = Mth.clamp(width / 15, 15, 100);
+        column = Mth.clamp(Math.min(width * 40 / 100, height * 7 / 10), 154, 256);
+        logoHeight = column * 3 / 16;
+        buttonHeight = Mth.clamp(height / 12, 19, 34);
+        gap = Mth.clamp(height / 48, 4, 9);
+        int primaryHeight = buttonHeight + 6;
+        int total = logoHeight + 16 + gap * 2 + primaryHeight + 4 * (buttonHeight + gap);
+        logoY = Math.max(28, (height - total) / 2);
+        firstButton = logoY + logoHeight + 16 + 2 * gap;
+        int y = firstButton;
+        var join = addRenderableWidget(new VsgMenuButton(left, y, column, primaryHeight, JOIN,
+                Component.translatable("vsgmenu.join"), b -> StartupConnection.connect(this.minecraft, this)));
+        join.active = this.minecraft.allowsMultiplayer();
+        y += primaryHeight + gap;
+        addRenderableWidget(new VsgMenuButton(left, y, column, buttonHeight, SOLO,
+                Component.translatable("vsgmenu.singleplayer"), b -> this.minecraft.setScreen(new SelectWorldScreen(this))));
+        y += buttonHeight + gap;
+        var multi = addRenderableWidget(new VsgMenuButton(left, y, column, buttonHeight, MULTI,
+                Component.translatable("vsgmenu.multiplayer"), b -> this.minecraft.setScreen(new JoinMultiplayerScreen(this))));
+        multi.active = join.active;
+        y += buttonHeight + gap;
+        int half = (column - gap) / 2;
+        addRenderableWidget(new VsgMenuButton(left, y, half, buttonHeight, SETTINGS,
+                Component.translatable("vsgmenu.settings"), b -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))));
+        addRenderableWidget(new VsgMenuButton(left + half + gap, y, column - half - gap, buttonHeight, MODS,
+                Component.translatable("vsgmenu.mods"), b -> this.minecraft.setScreen(new ModListScreen(this))));
+        y += buttonHeight + gap;
+        addRenderableWidget(new VsgMenuButton(left, y, column, buttonHeight, QUIT,
+                Component.translatable("vsgmenu.exit"), b -> this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
+                    if (confirmed) this.minecraft.stop();
+                    else this.minecraft.setScreen(this);
+                }, Component.translatable("vsgmenu.exit.title"), Component.translatable("vsgmenu.exit.message")))));
+    }
 
-        int panelW = panelWidth();
-        int panelX = this.width - panelW;
-        int buttonW = compact() ? panelW - 26 : Math.min(310, panelW - 46);
-        int buttonX = panelX + (panelW - buttonW) / 2;
-        int h = buttonHeight();
-        int gap = buttonGap();
-        int startY = buttonsStartY();
-
-        int cyan = 0xFF22D3EE;
-        int violet = 0xFF8B5CF6;
-        int pink = 0xFFE879F9;
-
-        this.addRenderableWidget(new VsgMenuButton(buttonX, startY, buttonW, h,
-                Component.translatable("vsgmenu.singleplayer"),
-                b -> this.minecraft.setScreen(new SelectWorldScreen(this)), cyan, ">"));
-
-        this.addRenderableWidget(new VsgMenuButton(buttonX, startY + (h + gap), buttonW, h,
-                Component.translatable("vsgmenu.multiplayer"),
-                b -> this.minecraft.setScreen(new JoinMultiplayerScreen(this)), violet, "+"));
-
-        this.addRenderableWidget(new VsgMenuButton(buttonX, startY + (h + gap) * 2, buttonW, h,
-                Component.translatable("vsgmenu.settings"),
-                b -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options)), 0xFF3B82F6, "*"));
-
-        this.addRenderableWidget(new VsgMenuButton(buttonX, startY + (h + gap) * 3, buttonW, h,
-                Component.translatable("vsgmenu.mods"),
-                b -> this.minecraft.setScreen(new net.neoforged.neoforge.client.gui.ModListScreen(this)), pink, "~"));
-
-        this.addRenderableWidget(new VsgMenuButton(buttonX, startY + (h + gap) * 4, buttonW, h,
-                Component.translatable("vsgmenu.exit"),
-                b -> this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
-                    if (confirmed) {
-                        this.minecraft.stop();
-                    } else {
-                        this.minecraft.setScreen(this);
-                    }
-                }, Component.translatable("vsgmenu.exit.title"), Component.translatable("vsgmenu.exit.message"))),
-                0xFFF43F5E, "x"));
-
-        VsgMenuMod.LOGGER.info("[VSG] VsgTitleScreen initialised at {}x{} (compact={})", this.width, this.height, compact());
+    private void scene(GuiGraphics g, int index, float opacity, float phase) {
+        float scale = Math.max(width / 1920f, height / 1080f) * (1.025f + 0.015f * phase);
+        int w = Math.round(1920 * scale), h = Math.round(1080 * scale);
+        int x = Math.round((width - w) * (0.73f + 0.07f * phase));
+        RenderSystem.setShaderColor(1, 1, 1, opacity);
+        g.blit(SCENES[index], x, (height - h) / 2, w, h, 0f, 0f, 1920, 1080, 1920, 1080);
     }
 
     @Override
-    public void tick() {
-        long now = Util.getMillis();
-        if (this.nextIndex < 0 && now - this.lastSwap >= SWAP_MS) {
-            this.nextIndex = (this.index + 1) % BACKGROUNDS.length;
-            this.switchStart = now;
+    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+        long elapsed = Util.getMillis() - opened;
+        int current = (int) (elapsed / CYCLE % SCENES.length);
+        float phase = (elapsed % CYCLE) / (float) CYCLE;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        scene(g, current, 1, phase);
+        if (elapsed % CYCLE > CYCLE - FADE) {
+            float t = (elapsed % CYCLE - CYCLE + FADE) / (float) FADE;
+            scene(g, (current + 1) % SCENES.length, t * t * (3 - 2 * t), 0);
         }
-        if (this.nextIndex >= 0 && now - this.switchStart >= FADE_MS) {
-            this.index = this.nextIndex;
-            this.nextIndex = -1;
-            this.lastSwap = now;
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        g.blit(SHADE, 0, 0, width, height, 0f, 0f, 1024, 4, 1024, 4);
+        RenderSystem.disableBlend();
+        g.fillGradient(0, 0, width, height / 3, 0x7F071119, 0x00071119);
+        g.fillGradient(0, height / 2, width, height, 0x00081016, 0xEF081016);
+
+        // A handful of sparks over the landscape. Keep the menu column clear.
+        for (int i = 0; i < 21; i++) {
+            double t = (elapsed / (10500.0 + i * 335) + i * 0.327) % 1;
+            int x = (int) (width * (0.48 + 0.51 * ((i * 0.617) % 1)) + Math.sin(t * 7 + i) * 7);
+            int y = (int) (height * (1.04 - 0.8 * t));
+            int alpha = (int) (170 * Math.sin(t * Math.PI));
+            g.fill(x - 1, y - 1, x + 2, y + 2, (alpha / 6 << 24) | 0xFFAD44);
+            g.fill(x, y, x + 1, y + 1, (alpha << 24) | 0xFFDF80);
         }
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        long now = Util.getMillis();
-        float intro = Mth.clamp((now - this.openedAt) / 600.0F, 0.0F, 1.0F);
-        float fade = 0.0F;
-        if (this.nextIndex >= 0) {
-            float t = Mth.clamp((now - this.switchStart) / (float) FADE_MS, 0.0F, 1.0F);
-            fade = t * t * (3.0F - 2.0F * t);
-        }
-
-        drawCover(graphics, BACKGROUNDS[this.index], intro);
-        if (this.nextIndex >= 0) {
-            drawCover(graphics, BACKGROUNDS[this.nextIndex], fade);
-        }
-
-        graphics.fillGradient(0, 0, this.width, this.height, 0x22000510, 0xE600030A);
-        graphics.fillGradient(0, 0, this.width, this.height / 3, 0x99000000, 0x00000000);
-        graphics.fillGradient(0, this.height - this.height / 3, this.width, this.height, 0x00000000, 0xCC000000);
-
-        int panelW = panelWidth();
-        int panelX = this.width - panelW;
-        graphics.fillGradient(panelX, 0, this.width, this.height, 0x990A0A1E, 0xEE07071A);
-        graphics.fill(panelX, 0, panelX + 1, this.height, 0x7738BDF8);
-        graphics.fill(panelX + 1, 0, panelX + 2, this.height, 0x228B5CF6);
-        graphics.fill(panelX, 0, this.width, 1, 0x5567E8F9);
-        graphics.fill(panelX, this.height - 1, this.width, this.height, 0x558B5CF6);
-
-        drawParticles(graphics, now);
-        drawBranding(graphics, panelX);
-        drawRightPanelText(graphics, panelX, panelW);
-    }
-
-    private void drawCover(GuiGraphics graphics, ResourceLocation texture, float alpha) {
-        float scale = Math.max(this.width / (float) TEX_W, this.height / (float) TEX_H);
-        int drawW = Math.round(TEX_W * scale);
-        int drawH = Math.round(TEX_H * scale);
-        int x = (this.width - drawW) / 2;
-        int y = (this.height - drawH) / 2;
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Mth.clamp(alpha, 0.0F, 1.0F));
-        graphics.blit(texture, x, y, drawW, drawH, 0.0F, 0.0F, TEX_W, TEX_H, TEX_W, TEX_H);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        g.blit(WORDMARK, left - 2, logoY, column + 4, logoHeight, 0f, 0f, 1024, 192, 1024, 192);
         RenderSystem.disableBlend();
-    }
+        int lineY = logoY + logoHeight + gap + 5;
+        String edition = "1.21.1  /  NeoForge";
+        int rule = (column - font.width(edition)) / 2 - 8;
+        g.fill(left + 2, lineY, left + rule, lineY + 1, 0x998E784F);
+        g.fill(left + column - rule, lineY, left + column - 2, lineY + 1, 0x998E784F);
+        g.drawCenteredString(font, edition, left + column / 2, lineY - 4, 0xFFF8D79E);
 
-    private void drawParticles(GuiGraphics graphics, long now) {
-        for (int i = 0; i < 42; i++) {
-            float seed = i * 97.13F;
-            float speed = 6.0F + (i % 7) * 2.2F;
-            float x = (seed * 37.0F + now * 0.0025F * speed) % (this.width + 120) - 60;
-            float y = this.height + 20 - ((seed * 13.0F + now * 0.006F * speed) % (this.height + 160));
-            float twinkle = 0.35F + 0.65F * (float) ((Math.sin(now * 0.0018 + i) + 1.0D) * 0.5D);
-            int alpha = (int) (26 * twinkle);
-            int color = (i % 3 == 0) ? 0x67E8F9 : ((i % 3 == 1) ? 0x8B5CF6 : 0xE879F9);
-            int argb = (alpha << 24) | color;
-            int size = (i % 5 == 0) ? 3 : 2;
-            graphics.fill((int) x, (int) y, (int) x + size, (int) y + size, argb);
-        }
-    }
+        int top = Math.min(20, Math.max(7, (logoY - 13) / 2));
+        VsgMenuButton.icon(g, 7, left, top, 11, 0xFFF3C379);
+        g.drawString(font, font.plainSubstrByWidth(username, column - 18), left + 16, top + 2, 0xFFF5F1E8, true);
+        String mark = "VSG" + (version.isEmpty() ? "" : "  /  " + version);
+        int bx = width - left - font.width(mark);
+        VsgMenuButton.plate(g, bx - 22, top - 4, font.width(mark) + 30, 20, 0xCD0D1C24);
+        VsgMenuButton.icon(g, 8, bx - 17, top, 12, 0xFFFFCA74);
+        g.drawString(font, mark, bx, top + 2, 0xFFF9E6C6, false);
 
-    private void drawBranding(GuiGraphics graphics, int panelX) {
-        boolean compact = compact();
-        int left = compact ? 24 : 58;
-        int logoSize = compact ? 44 : 86;
-
-        if (compact) {
-            graphics.fill(left - 6, left - 6, left + logoSize + 6, left + logoSize + 6, 0x3338BDF8);
-            graphics.blit(LOGO, left, left, logoSize, logoSize, 0.0F, 0.0F, 512, 512, 512, 512);
-            graphics.drawString(this.font, "VSG", left + logoSize + 12, left + 4, 0xFF67E8F9, true);
-            graphics.drawString(this.font, "CreateWelt", left + logoSize + 12, left + 18, 0xFFFFFFFF, true);
-            graphics.drawString(this.font, "1.21.1 · NeoForge", left + logoSize + 12, left + 32, 0xFF9FB6E8, true);
-            graphics.drawString(this.font, "FPS " + this.minecraft.getFps(), left, this.height - 40, 0xFF67E8F9, true);
-            graphics.drawString(this.font, this.server, left, this.height - 26, 0x889FB6E8, true);
-            return;
-        }
-
-        graphics.fill(58 - 12, 58 - 12, 58 + 98, 58 + 98, 0x221F6FAF);
-        graphics.fill(58 - 4, 58 - 4, 58 + 90, 58 + 90, 0x3338BDF8);
-        graphics.blit(LOGO, 58, 58, 86, 86, 0.0F, 0.0F, 512, 512, 512, 512);
-        graphics.drawString(this.font, "VSG", 58 + 104, 58 + 8, 0xFF67E8F9, true);
-
-        float scale = 2.45F;
-        int maxTitleWidth = Math.max(90, panelX - left - 24);
-        if (this.font.width("CreateWelt") * scale > maxTitleWidth) {
-            scale = Math.max(1.0F, maxTitleWidth / (float) this.font.width("CreateWelt"));
-        }
-        graphics.pose().pushPose();
-        graphics.pose().scale(scale, scale, 1.0F);
-        int titleX = (int) (left / scale);
-        int titleY = (int) (156 / scale);
-        graphics.drawString(this.font, "Create", titleX, titleY, 0xFF67E8F9, true);
-        graphics.drawString(this.font, "Welt", titleX + this.font.width("Create"), titleY, 0xFFE879F9, true);
-        graphics.pose().popPose();
-
-        graphics.fill(58, 208, 58 + 330, 209, 0x6648B7F7);
-        graphics.drawString(this.font, "MINECRAFT 1.21.1  ·  NEOFORGE", 58, 220, 0xFF9FB6E8, true);
-
-        if (this.height >= 460) {
-            int chipWidth = Math.min(270, Math.max(150, panelX - 90));
-            int chipY = 252;
-            drawChip(graphics, 58, chipY, chipWidth, 30, 0xFF22D3EE, "Сервер: " + this.server);
-            drawChip(graphics, 58, chipY + 38, Math.min(190, chipWidth), 30, 0xFF8B5CF6, "Игрок: " + this.username);
-            drawChip(graphics, 58, chipY + 76, 120, 30, 0xFFE879F9, "FPS: " + this.minecraft.getFps());
-            drawChip(graphics, 58, chipY + 114, 190, 30, 0xFF3B82F6, "Буст: " + this.boostPreset);
-        }
-
-        int bottom = this.height - 48;
-        graphics.drawString(this.font, "VSG-CreateWelt Launcher v" + this.launcherVersion, 58, bottom, 0x99FFFFFF, true);
-        graphics.drawString(this.font, "NeoForge 21.1.268 · offline mode", 58, bottom + 14, 0x669AA0C5, true);
-        graphics.drawString(this.font, "createwelt.play.ski", 58, bottom + 28, 0x5567E8F9, true);
-    }
-
-    private void drawChip(GuiGraphics graphics, int x, int y, int width, int height, int accent, String text) {
-        graphics.fill(x, y, x + width, y + height, 0x9910142A);
-        graphics.fill(x, y, x + 3, y + height, accent);
-        graphics.fill(x, y, x + width, y + 1, 0x4448B7F7);
-        graphics.drawString(this.font, text, x + 12, y + (height - 8) / 2, 0xFFDDE4FF, true);
-    }
-
-    private void drawRightPanelText(GuiGraphics graphics, int panelX, int panelW) {
-        boolean compact = compact();
-        int headerY = compact ? 10 : Math.max(24, buttonsStartY() - 44);
-        graphics.drawString(this.font, "ГЛАВНОЕ МЕНЮ", panelX + 18, headerY, 0xFF67E8F9, true);
-        graphics.fill(panelX + 18, headerY + 13, panelX + 108, headerY + 14, 0x8838BDF8);
-
-        if (!compact && this.height >= 470) {
-            graphics.drawString(this.font, "Приятной игры на CreateWelt", panelX + 30, headerY + 24, 0x669AA0C5, true);
-            int cardX = panelX + 24;
-            int cardW = panelW - 48;
-            int cardY = this.height - 108;
-            graphics.fill(cardX, cardY, cardX + cardW, cardY + 74, 0x7710142A);
-            graphics.fill(cardX, cardY, cardX + 3, cardY + 74, 0xFF67E8F9);
-            graphics.drawString(this.font, "Сервер", cardX + 14, cardY + 12, 0xFF9AA0C5, true);
-            graphics.drawString(this.font, this.server, cardX + 14, cardY + 28, 0xFFFFFFFF, true);
-            graphics.drawString(this.font, "Render Distance: " + this.minecraft.options.renderDistance().get(),
-                    cardX + 14, cardY + 46, 0xAA9FB6E8, true);
-            int fps = this.minecraft.getFps();
-            int fpsColor = fps >= 100 ? 0xFF4ADE80 : (fps >= 60 ? 0xFFFACC15 : 0xFFFB7185);
-            graphics.drawString(this.font, "FPS: " + fps, cardX + cardW - 60, cardY + 46, fpsColor, true);
-            graphics.drawString(this.font, "Esc — не закрывает меню  ·  F11 — полный экран",
-                    panelX + 30, this.height - 26, 0x447F8DB8, false);
+        int bottom = height - Math.max(15, top + 7);
+        String hint = StartupConnection.countdown() > 0 ? Component.translatable("vsgmenu.cancel").getString() : StartupConnection.ADDRESS;
+        g.drawString(font, hint, left, bottom, 0xFFE5DAC1, true);
+        String fps = minecraft.getFps() + " FPS";
+        g.drawString(font, fps, width - left - font.width(fps), bottom, 0xFFCED8D9, true);
+        for (int i = 0; i < SCENES.length; i++) {
+            int x = width / 2 - 25 + i * 13;
+            if (x > left + font.width(hint) + 8) g.fill(x, bottom + 3, x + 10, bottom + 5, i == current ? 0xFFFFBF5E : 0x779FB3B9);
         }
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == 256 && StartupConnection.countdown() > 0) {
+            StartupConnection.cancel();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public boolean shouldCloseOnEsc() {
-        return false;
-    }
-
-    @Override
-    public void onClose() {
-        // Keep the title screen open.
-    }
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean shouldCloseOnEsc() { return false; }
+    @Override public void onClose() {}
 }

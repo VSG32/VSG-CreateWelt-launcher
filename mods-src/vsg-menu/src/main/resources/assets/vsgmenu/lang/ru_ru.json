@@ -6,5 +6,8 @@
   "vsgmenu.mods": "Моды",
   "vsgmenu.exit": "Выйти из игры",
   "vsgmenu.exit.title": "Выйти из Minecraft?",
-  "vsgmenu.exit.message": "Вы действительно хотите закрыть игру?"
+  "vsgmenu.exit.message": "Вы действительно хотите закрыть игру?",
+  "vsgmenu.join": "Играть на сервере",
+  "vsgmenu.countdown": "Вход через %s с",
+  "vsgmenu.cancel": "Esc — отменить вход"
 }

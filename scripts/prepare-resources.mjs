@@ -61,7 +61,7 @@ async function ensureBackgrounds() {
 async function ensureModpack() {
   const source = path.join(promptDir, 'моды');
   const target = path.join(root, 'resources', 'modpack', 'mods');
-  const copied = copyDirFiles(source, target, (n) => /\.jar$/i.test(n) && !/^vsg-cosmetics-/i.test(n));
+  const copied = copyDirFiles(source, target, (n) => /\.jar$/i.test(n) && !/^vsg-(cosmetics|menu)-/i.test(n));
   if (copied) log(`скопировано модов: ${copied}`);
 
   const mods = fs.readdirSync(target).filter((f) => /\.jar$/i.test(f)).sort();
